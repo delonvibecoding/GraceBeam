@@ -1,0 +1,35 @@
+/* Output canvas: 1920×1080, scaled by stage.js */
+.stage-host { position: relative; overflow: hidden; background: #000; }
+.stage {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  transform-origin: 0 0; overflow: hidden; background: #000;
+  --fade: 300ms; contain: strict;
+}
+.stage .layer { position: absolute; inset: 0; }
+.stage .bg-media {
+  width: 100%; height: 100%; object-fit: cover; opacity: 0;
+  transition: opacity var(--fade) ease;
+}
+.stage .bg-media.on { opacity: 1; }
+.stage .dim { background: #000; opacity: 0; transition: opacity var(--fade) ease; pointer-events: none; }
+.stage .text-wrap { box-sizing: border-box; opacity: 0; transition: opacity var(--fade) ease; }
+.stage .text-wrap.on { opacity: 1; }
+.stage .text-box {
+  width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden;
+}
+.stage .text {
+  white-space: pre-line; overflow-wrap: anywhere; font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+.stage .footer {
+  position: absolute; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-weight: 500;
+}
+.stage .logo {
+  background: #000; display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity var(--fade) ease;
+}
+.stage .logo img { max-width: 70%; max-height: 70%; object-fit: contain; }
+.stage .logo.on { opacity: 1; }
+.stage .black { background: #000; opacity: 0; transition: opacity var(--fade) ease; }
+.stage .black.on { opacity: 1; }

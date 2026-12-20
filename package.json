@@ -1,0 +1,9 @@
+{
+  "name": "mimbar-ui-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests for the pure frontend modules. The app itself has no npm dependencies.",
+  "scripts": {
+    "test": "node --test \"tests/ui/*.test.js\""
+  }
+}
