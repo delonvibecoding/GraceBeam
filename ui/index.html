@@ -22,8 +22,7 @@
     </div>
     <div class="spacer"></div>
     <div id="projector" class="projector off">
-      <span class="lamp" aria-hidden="true"></span>
-      <span id="projectorText">Layar proyektor mati</span>
+      <span id="projectorText" class="projector-state">Proyektor mati</span>
       <select id="monitorSelect" aria-label="Monitor untuk layar proyektor" title="Pilih monitor untuk layar proyektor"></select>
       <button id="btnLiveWin" class="primary" title="Nyalakan layar proyektor (F5)">Nyalakan proyektor</button>
     </div>
@@ -47,10 +46,10 @@
 
     <section class="panel preview" aria-labelledby="hPrev">
       <div class="panel-head">
-        <h2 id="hPrev">Persiapan</h2>
+        <h2 id="hPrev" class="tag pvw">Persiapan</h2>
         <span id="previewTitle" class="muted ellipsis"></span>
       </div>
-      <div class="monitor"><div id="previewStage" class="stage-host"></div></div>
+      <div class="monitor pvw"><div id="previewStage" class="stage-host"></div></div>
       <div class="go-row">
         <button id="btnGoLive" class="go" title="Tampilkan slide terpilih di layar proyektor (Enter)" disabled>Tayangkan ke layar</button>
       </div>
@@ -59,10 +58,10 @@
 
     <section class="panel live" aria-labelledby="hLive">
       <div class="panel-head">
-        <h2 id="hLive"><span class="tally" aria-hidden="true"></span>Sedang tayang</h2>
+        <h2 id="hLive" class="tag pgm">Sedang tayang</h2>
         <span id="liveTitle" class="muted ellipsis"></span>
       </div>
-      <div class="monitor"><div id="liveStage" class="stage-host"></div><div id="modeBanner" class="mode-banner" hidden></div></div>
+      <div class="monitor pgm"><div id="liveStage" class="stage-host"></div><div id="modeBanner" class="mode-banner" hidden></div></div>
       <div class="nav-row">
         <button id="btnPrev" class="nav" title="Slide sebelumnya (panah kiri)">Sebelumnya</button>
         <button id="btnNext" class="nav" title="Slide berikutnya (spasi atau panah kanan)">Berikutnya</button>
@@ -215,7 +214,7 @@
           <fieldset><legend>Huruf</legend>
             <label class="field">Jenis huruf
               <select name="font_family">
-                <option value="&quot;Plus Jakarta Sans&quot;, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, Arial, sans-serif">Plus Jakarta Sans (bawaan)</option>
+                <option value="&quot;Atkinson Hyperlegible Next&quot;, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, Arial, sans-serif">Atkinson Hyperlegible (bawaan, paling mudah dibaca)</option>
                 <option value="&quot;Segoe UI&quot;, &quot;Noto Sans&quot;, &quot;Helvetica Neue&quot;, Arial, sans-serif">Huruf sistem</option>
                 <option value="Georgia, &quot;Times New Roman&quot;, serif">Serif (Georgia)</option>
                 <option value="Verdana, &quot;DejaVu Sans&quot;, sans-serif">Lebar (Verdana)</option>

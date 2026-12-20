@@ -56,7 +56,7 @@ pub struct Theme {
 impl Default for Theme {
     fn default() -> Self {
         Theme {
-            font_family: "\"Plus Jakarta Sans\", \"Segoe UI\", \"Noto Sans\", Arial, sans-serif".into(),
+            font_family: "\"Atkinson Hyperlegible Next\", \"Segoe UI\", \"Noto Sans\", Arial, sans-serif".into(),
             font_size: 88,
             font_weight: 700,
             line_height: 1.25,

@@ -6,7 +6,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::{Error, Result};
 use crate::model::{Section, Song, SongSummary};
-use crate::songs;
+use crate::{fuzzy, songs};
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE settings (
@@ -225,10 +225,68 @@ impl Db {
         Ok(self.conn.query_row("SELECT COUNT(*) FROM songs", [], |r| r.get(0))?)
     }
 
-    /// Full-text search over title, author and lyrics. Empty query lists all songs by title.
+    /// Search songs. Full-text search (title weighted highest) runs first; when it finds
+    /// few songs, a typo-tolerant pass over titles and first lines fills in, so
+    /// "amazng grce" still finds "Amazing Grace". An empty query lists songs that were used
+    /// most often and most recently in saved schedules first, then the rest by title.
     pub fn search_songs(&self, query: &str, limit: usize) -> Result<Vec<SongSummary>> {
-        let limit = limit.clamp(1, 5000) as i64;
-        let map = |r: &rusqlite::Row| -> rusqlite::Result<SongSummary> {
+        let limit = limit.clamp(1, 5000);
+        let Some(q) = fts_query(query) else {
+            let usage = self.song_usage()?;
+            let mut all = self.all_song_summaries()?;
+            all.sort_by(|a, b| {
+                let (ua, ub) = (usage.get(&a.id).copied().unwrap_or(0.0), usage.get(&b.id).copied().unwrap_or(0.0));
+                ub.total_cmp(&ua).then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
+            });
+            all.truncate(limit);
+            return Ok(all);
+        };
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT s.id, s.title, s.author, f.lyrics
+             FROM songs_fts f JOIN songs s ON s.id = f.rowid
+             WHERE songs_fts MATCH ?1
+             ORDER BY bm25(songs_fts, 10.0, 3.0, 1.0), s.title COLLATE NOCASE
+             LIMIT ?2",
+        )?;
+        let mut found: Vec<SongSummary> = stmt
+            .query_map(params![q, limit as i64], |r| {
+                let lyrics: Option<String> = r.get(3)?;
+                Ok(SongSummary {
+                    id: r.get(0)?,
+                    title: r.get(1)?,
+                    author: r.get(2)?,
+                    first_line: songs::first_line(lyrics.as_deref().unwrap_or("")),
+                })
+            })?
+            .collect::<std::result::Result<_, _>>()?;
+        if found.len() < 8 && found.len() < limit {
+            let qn = fuzzy::normalize(query);
+            if qn.chars().filter(|c| c.is_alphanumeric()).count() >= 3 {
+                let mut scored: Vec<(f32, SongSummary)> = self
+                    .all_song_summaries()?
+                    .into_iter()
+                    .filter(|s| !found.iter().any(|f| f.id == s.id))
+                    .map(|s| {
+                        let t = fuzzy::score(&qn, &fuzzy::normalize(&s.title));
+                        let l = fuzzy::score(&qn, &fuzzy::normalize(&s.first_line)) * 0.9;
+                        (t.max(l), s)
+                    })
+                    .filter(|(sc, _)| *sc >= FUZZY_MIN)
+                    .collect();
+                scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+                found.extend(scored.into_iter().take(limit - found.len()).map(|(_, s)| s));
+            }
+        }
+        Ok(found)
+    }
+
+    fn all_song_summaries(&self) -> Result<Vec<SongSummary>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT s.id, s.title, s.author,
+                (SELECT text FROM song_sections WHERE song_id = s.id ORDER BY position LIMIT 1)
+             FROM songs s",
+        )?;
+        let rows = stmt.query_map([], |r| {
             let lyrics: Option<String> = r.get(3)?;
             Ok(SongSummary {
                 id: r.get(0)?,
@@ -236,42 +294,26 @@ impl Db {
                 author: r.get(2)?,
                 first_line: songs::first_line(lyrics.as_deref().unwrap_or("")),
             })
-        };
-        match fts_query(query) {
-            None => {
-                let mut stmt = self.conn.prepare(
-                    "SELECT s.id, s.title, s.author,
-                        (SELECT text FROM song_sections WHERE song_id = s.id ORDER BY position LIMIT 1)
-                     FROM songs s ORDER BY s.title COLLATE NOCASE LIMIT ?1",
-                )?;
-                let rows = stmt.query_map([limit], map)?;
-                Ok(rows.collect::<std::result::Result<_, _>>()?)
-            }
-            Some(q) => {
-                let mut stmt = self.conn.prepare(
-                    "SELECT s.id, s.title, s.author, f.lyrics
-                     FROM songs_fts f JOIN songs s ON s.id = f.rowid
-                     WHERE songs_fts MATCH ?1
-                     ORDER BY bm25(songs_fts, 10.0, 3.0, 1.0), s.title COLLATE NOCASE
-                     LIMIT ?2",
-                )?;
-                let rows = stmt.query_map(params![q, limit], map)?;
-                Ok(rows.collect::<std::result::Result<_, _>>()?)
-            }
-        }
+        })?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
     }
 }
 
-/// Same title (case-insensitive) and same lyrics as a song already in the library.
+/// Minimum typo-tolerant match score (0..1) for a song to be suggested.
+const FUZZY_MIN: f32 = 0.5;
+
+/// Same title (case-insensitive) and the same lyrics as a song already in the library.
 fn is_duplicate(conn: &Connection, song: &Song) -> Result<bool> {
-    let lyrics = song.sections.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join("\n");
+    // Compare with case, accents, punctuation and spacing ignored, so a re-import of the same
+    // song typed slightly differently is still caught.
+    let lyrics = fuzzy::normalize(&song.sections.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join("\n"));
     let mut stmt = conn.prepare_cached(
         "SELECT f.lyrics FROM songs s JOIN songs_fts f ON f.rowid = s.id WHERE s.title = ?1 COLLATE NOCASE",
     )?;
     let found = stmt
         .query_map([song.title.trim()], |r| r.get::<_, String>(0))?
         .filter_map(|r| r.ok())
-        .any(|l| l == lyrics);
+        .any(|l| fuzzy::normalize(&l) == lyrics);
     Ok(found)
 }
 

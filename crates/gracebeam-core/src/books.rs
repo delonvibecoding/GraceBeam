@@ -115,7 +115,23 @@ pub fn find(name: &str) -> Option<&'static Book> {
     if key.chars().filter(|c| c.is_alphabetic()).count() < 2 {
         return None;
     }
-    BOOKS.iter().find(|b| keys(b).any(|k| k.starts_with(&key)))
+    if let Some(b) = BOOKS.iter().find(|b| keys(b).any(|k| k.starts_with(&key))) {
+        return Some(b);
+    }
+    // Typo tolerance: closest full name or abbreviation by edit distance.
+    let letters = key.chars().filter(|c| c.is_alphabetic()).count();
+    if letters < 4 {
+        return None;
+    }
+    let max = if letters <= 6 { 1 } else { 2 };
+    BOOKS
+        .iter()
+        .filter_map(|b| {
+            let d = keys(b).filter(|k| k.chars().count() >= 3).map(|k| crate::fuzzy::edit_distance(&key, &k)).min()?;
+            (d <= max).then_some((d, b))
+        })
+        .min_by_key(|(d, b)| (*d, b.number))
+        .map(|(_, b)| b)
 }
 
 impl Book {

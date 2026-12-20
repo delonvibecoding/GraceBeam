@@ -96,6 +96,27 @@ impl Db {
         Ok(())
     }
 
+    /// How much each song is used in saved schedules, weighted by recency: every use counts
+    /// 1.0, halving for each 45 days since the schedule was last saved.
+    pub fn song_usage(&self) -> Result<std::collections::HashMap<i64, f64>> {
+        let now: i64 = self.conn.query_row("SELECT unixepoch()", [], |r| r.get(0))?;
+        let mut stmt = self.conn.prepare_cached("SELECT items, updated_at FROM schedules")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+        let mut usage = std::collections::HashMap::new();
+        for row in rows {
+            let (items, at) = row?;
+            let Ok(items) = serde_json::from_str::<Vec<ScheduleItem>>(&items) else { continue };
+            let age_days = (now - at).max(0) as f64 / 86_400.0;
+            let w = 0.5f64.powf(age_days / 45.0);
+            for it in items {
+                if let ScheduleItem::Song { song_id, .. } = it {
+                    *usage.entry(song_id).or_insert(0.0) += w;
+                }
+            }
+        }
+        Ok(usage)
+    }
+
     /// Build the slides for a schedule item using the current song line limit.
     pub fn presentation_for(&self, item: &ScheduleItem, max_lines: usize) -> Result<Presentation> {
         match item {

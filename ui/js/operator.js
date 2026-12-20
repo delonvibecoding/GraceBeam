@@ -334,7 +334,7 @@ function renderLiveGrid() {
   const grid = $('liveSlides');
   const p = S.livePres;
   if (!p) {
-    grid.replaceChildren(h('div', { class: 'empty' }, 'Layar proyektor belum menampilkan apa-apa. Pilih slide di Persiapan, lalu klik Tayangkan ke layar.'));
+    grid.replaceChildren(h('div', { class: 'empty' }, 'Belum ada yang tayang. Pilih slide di Persiapan, lalu klik Tayangkan ke layar.'));
     return;
   }
   const idx = S.liveFrame?.index;
@@ -369,7 +369,7 @@ async function refreshProjector() {
   const visible = await invoke('live_visible').catch(() => false);
   $('projector').classList.toggle('on', visible);
   $('projector').classList.toggle('off', !visible);
-  $('projectorText').textContent = visible ? 'Layar proyektor menyala' : 'Layar proyektor mati';
+  $('projectorText').textContent = visible ? 'Proyektor menyala' : 'Proyektor mati';
   const b = $('btnLiveWin');
   b.textContent = visible ? 'Matikan proyektor' : 'Nyalakan proyektor';
   b.title = visible ? 'Tutup layar proyektor' : 'Nyalakan layar proyektor (F5)';
@@ -425,7 +425,8 @@ function renderSongResults() {
     ...S.songResults.map((s, i) =>
       h('li', { class: i === S.songSel ? 'selected' : '', onclick: () => pickSong(i), ondblclick: () => pickSong(i).then(addSong), title: 'Klik dua kali untuk langsung menambah ke jadwal' },
         h('strong', { class: 'ellipsis' }, s.title),
-        h('span', { class: 'muted ellipsis' }, s.author ? `${s.author}. ${s.first_line}` : s.first_line))),
+        s.author ? h('span', { class: 'byline ellipsis' }, s.author) : null,
+        h('span', { class: 'muted ellipsis' }, s.first_line))),
   );
   if (!S.songResults.length) {
     ul.append(h('li', { class: 'empty' }, $('songSearch').value.trim()
@@ -445,7 +446,7 @@ async function pickSong(i) {
   S.song = song;
   $('songTitle').textContent = song.title;
   const meta = [song.author, song.copyright && `Hak cipta: ${song.copyright.replace(/^©\s*/, '')}`, song.ccli && `CCLI ${song.ccli}`].filter(Boolean);
-  $('songMeta').textContent = meta.length ? meta.join('. ') : 'Tanpa keterangan penulis';
+  $('songMeta').replaceChildren(...(meta.length ? meta.map((m) => h('span', {}, m)) : ['Tanpa keterangan penulis']));
   $('songLyrics').replaceChildren(...song.sections.map((sec) => h('div', { class: 'section' }, h('div', { class: 'section-label' }, sec.label), h('div', { class: 'section-text' }, sec.text))));
   for (const id of ['btnSongEdit', 'btnSongExport', 'btnSongDelete', 'btnSongAdd']) $(id).disabled = false;
 }
@@ -548,7 +549,7 @@ async function loadBibles(selectId) {
   S.bibles = (await run(() => invoke('list_bibles'))) || [];
   const sel = $('bibleSelect');
   const prev = selectId ?? Number(sel.value);
-  sel.replaceChildren(...S.bibles.map((b) => h('option', { value: String(b.id) }, `${b.abbrev}, ${b.name}`)));
+  sel.replaceChildren(...S.bibles.map((b) => h('option', { value: String(b.id) }, `${b.name} (${b.abbrev})`)));
   if (!S.bibles.length) sel.append(h('option', { value: '' }, 'Belum ada Alkitab, klik Tambah versi Alkitab'));
   if (S.bibles.some((b) => b.id === prev)) sel.value = String(prev);
 }
@@ -573,7 +574,7 @@ async function lookupBible() {
   if (p) {
     $('bibleTitle').textContent = p.title;
     const info = S.bibles.find((b) => b.id === id);
-    $('bibleMeta').textContent = `${p.slides.length} ayat${info?.copyright ? `. ${info.copyright}` : ''}`;
+    $('bibleMeta').replaceChildren(h('span', {}, `${p.slides.length} ayat`), info?.copyright ? h('span', {}, info.copyright) : null);
   }
 }
 
@@ -698,7 +699,7 @@ function applyTheme(t) {
 
 // Mirrors `Theme::default()` in gracebeam-core.
 const DEFAULT_THEME = {
-  font_family: '"Plus Jakarta Sans", "Segoe UI", "Noto Sans", Arial, sans-serif',
+  font_family: '"Atkinson Hyperlegible Next", "Segoe UI", "Noto Sans", Arial, sans-serif',
   font_size: 88, font_weight: 700, line_height: 1.25, color: '#ffffff', uppercase: false,
   shadow: true, shadow_blur: 12, outline: 0, outline_color: '#000000', align: 'center', valign: 'middle',
   padding: 96, show_footer: true, footer_size: 30, bg_color: '#0b1020', bg_image: '', bg_video: '',

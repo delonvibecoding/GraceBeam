@@ -103,4 +103,13 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/**/*
-          draft: true
+          name: GraceBeam ${{ github.ref_name }}
+          draft: false
+          body: |
+            Installer GraceBeam untuk Windows, macOS, dan Linux. Pilih file sesuai komputer:
+
+            - Windows 10 dan 11 (64-bit): `GraceBeam_..._x64-setup.exe`. Laptop Windows ARM: `..._arm64-setup.exe`.
+            - macOS 10.15 ke atas: `GraceBeam_..._universal.dmg`.
+            - Linux: `.deb` (Ubuntu, Debian), `.rpm` (Fedora), atau `.AppImage`.
+
+            Installer belum ditandatangani sertifikat berbayar, jadi Windows dan macOS bisa menampilkan peringatan saat pertama dibuka. Cara melewatinya ada di README bagian Cara memasang.

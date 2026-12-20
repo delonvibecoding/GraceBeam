@@ -7,6 +7,7 @@ pub mod books;
 pub mod db;
 pub mod easyworship;
 pub mod error;
+pub mod fuzzy;
 pub mod live;
 pub mod media;
 pub mod model;

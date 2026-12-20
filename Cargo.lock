@@ -1084,7 +1084,7 @@ dependencies = [
 
 [[package]]
 name = "gracebeam"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "gracebeam-core",
  "serde",
@@ -1096,7 +1096,7 @@ dependencies = [
 
 [[package]]
 name = "gracebeam-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "quick-xml 0.37.5",
  "rusqlite",

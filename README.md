@@ -31,6 +31,7 @@ Aplikasinya dibuat dengan Rust dan Tauri 2, jadi ukurannya kecil (installer seki
 - **Persiapan dulu, baru tayang.** Slide dicek dulu di panel Persiapan. Yang tampil ke jemaat baru berubah saat tombol **Tayangkan ke layar** diklik.
 - **Tombol darurat.** **Layar hitam**, **Sembunyikan teks**, dan **Logo** bisa diklik kapan saja. Klik sekali lagi untuk kembali.
 - **Daftar lagu dengan pencarian cepat.** Cari dari judul, penulis, atau potongan lirik. Ribuan lagu tetap terasa instan karena memakai indeks pencarian SQLite FTS5.
+- **Pencarian yang memaafkan salah ketik.** `amazng grce` tetap menemukan Amazing Grace, `Mazmr 23` tetap dibaca Mazmur 23. Lagu yang sering dipakai di jadwal muncul paling atas.
 - **Impor dari EasyWorship 6 dan 7**, OpenLyrics, dan file teks biasa.
 - **Alkitab.** Ketik ayat seperti `Yoh 3:16`, `Mzm 23`, atau `1 Kor 13:4-7`. Bisa memakai banyak versi sekaligus (format OSIS dan Zefania). Nama kitab di layar selalu dalam bahasa Indonesia.
 - **Teks bebas** untuk pengumuman, liturgi, atau tata ibadah.
@@ -116,6 +117,14 @@ Panduan singkat ini juga muncul di aplikasi lewat tombol **Bantuan**.
 
 Ketik judul, nama penulis, atau potongan lirik di kotak pencarian tab **Lagu**. Hasilnya langsung muncul. Klik lagu untuk melihat liriknya, lalu klik **Tambah ke jadwal**. Klik dua kali di daftar juga langsung menambah ke jadwal.
 
+Beberapa hal yang membantu saat terburu-buru:
+
+- **Salah ketik tetap ketemu.** Kalau pencarian biasa menemukan kurang dari 8 lagu, GraceBeam juga mencari lagu yang judul atau baris pertamanya mirip, misalnya `swet sond` untuk "Sweet the sound". Huruf beraksen juga disamakan, jadi `cafe` menemukan `café`.
+- **Lagu yang sering dipakai di atas.** Saat kotak pencarian kosong, urutan lagu memakai riwayat jadwal yang pernah disimpan. Lagu yang sering dan baru-baru ini dinyanyikan naik ke atas. Lagu yang lama tidak dipakai pelan-pelan turun lagi.
+- **Kecepatan.** Di mesin uji, mencari dengan salah ketik di antara 10.000 lagu butuh sekitar 70 milidetik.
+
+Semua ini berjalan di komputer sendiri, tanpa internet dan tanpa layanan AI.
+
 ### Menulis atau mengubah lagu
 
 Klik **Tulis lagu baru**, atau pilih lagu lalu klik **Ubah**.
@@ -156,7 +165,7 @@ Klik **Impor lagu** dan pilih satu atau banyak file sekaligus:
 | `.xml` OpenLyrics | Format terbuka yang dipakai banyak aplikasi lain. |
 | `.txt` | Lirik dengan format di atas. Baris paling atas boleh berisi `Judul:`, `Penulis:`, `Hak cipta:`, `CCLI:`, dan `Urutan:`. |
 
-Ribuan lagu diimpor sekaligus dalam beberapa detik. Lagu yang judul dan liriknya sama persis dengan lagu yang sudah ada akan dilewati, jadi impor ulang tidak membuat lagu dobel.
+Ribuan lagu diimpor sekaligus dalam beberapa detik. Lagu yang judulnya sama dan liriknya sama (beda huruf besar kecil, tanda baca, atau spasi tidak dihitung) dengan lagu yang sudah ada akan dilewati, jadi impor ulang tidak membuat lagu dobel. Setelah impor, GraceBeam memberi tahu berapa lagu yang dilewati beserta satu contohnya.
 
 **Simpan ke file** menyimpan lagu terpilih sebagai file OpenLyrics `.xml`, misalnya untuk dibagikan ke gereja lain.
 
@@ -196,7 +205,7 @@ Cara menulis ayat yang dikenali:
 | `Kej 1-2` | Pasal 1 sampai 2 |
 | `1 Kor 13:4-7` atau `1Kor 13.4-7` | Spasi dan titik juga boleh |
 
-Nama kitab boleh lengkap (`Yohanes`), singkatan LAI (`Yoh`, `Mzm`, `Kis`, `Why`), nama Inggris (`John`, `Psalm`), atau awal kata (`Kisah`, `Hakim`).
+Nama kitab boleh lengkap (`Yohanes`), singkatan LAI (`Yoh`, `Mzm`, `Kis`, `Why`), nama Inggris (`John`, `Psalm`), atau awal kata (`Kisah`, `Hakim`). Salah ketik satu atau dua huruf juga dikenali, misalnya `Mazmr`, `Yohanse`, `Yohnes`, atau `Kejadin`.
 
 Kotak **Atau cari kata di dalam ayat** mencari ayat yang memuat kata tertentu.
 
@@ -227,7 +236,7 @@ Klik **Tampilan** di kanan atas. Semua perubahan langsung terlihat di contoh seb
 
 ![Pengaturan tampilan](docs/05-tampilan.png)
 
-- **Huruf**: jenis, ukuran maksimal, ketebalan, jarak antarbaris, warna, huruf kapital, bayangan, dan garis tepi. Huruf bawaan Plus Jakarta Sans sudah dibawa aplikasi, jadi tampilannya sama di semua komputer.
+- **Huruf**: jenis, ukuran maksimal, ketebalan, jarak antarbaris, warna, huruf kapital, bayangan, dan garis tepi. Huruf bawaan Atkinson Hyperlegible Next sudah dibawa aplikasi, jadi tampilannya sama di semua komputer. Huruf ini dirancang supaya mudah dibaca dari jauh, misalnya huruf `I`, `l`, dan angka `1` bentuknya jelas berbeda.
 - **Posisi teks**: rata kiri, tengah, atau kanan, letak atas, tengah, atau bawah, jarak dari tepi, jumlah baris lirik per slide, dan tulisan judul atau ayat di bagian bawah.
 - **Latar dan logo**: warna latar, gambar atau video latar, tingkat gelap latar supaya teks tetap terbaca, logo untuk tombol Logo, dan lama perpindahan slide.
 
@@ -321,16 +330,16 @@ cargo tauri build    # buat installer di target/release/bundle/
 ### Tes
 
 ```bash
-cargo test -p gracebeam-core                          # 40 tes logika inti
+cargo test -p gracebeam-core                          # 46 tes logika inti
 cargo clippy --workspace --all-targets -- -D warnings
 npm test                                              # 12 tes JavaScript (cukup Node.js, tanpa npm install)
 ```
 
-Yang dites antara lain: database dan migrasi, simpan dan cari lagu, impor ribuan lagu sekaligus, pembaca teks lagu, pembagian slide, urutan nyanyi, pembaca OpenLyrics, OSIS, Zefania, RTF, dan database EasyWorship, daftar 66 kitab, pembaca referensi ayat, jadwal, pengaman pengaturan tampilan, status layar proyektor, pemindai folder media, tombol keyboard, dan perhitungan ukuran huruf otomatis.
+Yang dites antara lain: database dan migrasi, simpan dan cari lagu, impor ribuan lagu sekaligus, pembaca teks lagu, pembagian slide, urutan nyanyi, pembaca OpenLyrics, OSIS, Zefania, RTF, dan database EasyWorship, daftar 66 kitab, pembaca referensi ayat, jadwal, pengaman pengaturan tampilan, status layar proyektor, pemindai folder media, pencarian tahan salah ketik (termasuk kecepatan di 10.000 lagu), tombol keyboard, dan perhitungan ukuran huruf otomatis.
 
 ### Membuat installer lewat GitHub
 
-Setiap push ke `main` menjalankan GitHub Actions (`.github/workflows/ci.yml`): tes, lalu membuat installer Windows x64 dan ARM64, macOS universal, serta Linux x64 dan ARM64. Hasilnya bisa diunduh di tab **Actions**. Push tag berawalan `v` (misalnya `v0.2.0`) juga membuat draf rilis di halaman **Releases** berisi semua installer.
+Setiap push ke `main` menjalankan GitHub Actions (`.github/workflows/ci.yml`): tes, lalu membuat installer Windows x64 dan ARM64, macOS universal, serta Linux x64 dan ARM64. Hasilnya bisa diunduh di tab **Actions**. Push tag berawalan `v` (misalnya `v0.3.0`) juga menerbitkan rilis di halaman **Releases** berisi semua installer.
 
 ### Apa yang sudah dan belum diuji
 
@@ -338,7 +347,7 @@ Sudah:
 
 - Semua tes otomatis di atas, dan clippy tanpa peringatan.
 - Build di Linux, plus alur lengkap di dua monitor virtual: tambah lagu, ayat, teks, dan latar ke jadwal, tayangkan, pindah slide, layar hitam, tampilan, editor lagu, simpan dan buka jadwal, di ukuran layar 1366×768 dan 1600×900.
-- Build Windows, macOS, dan Linux versi sebelumnya (0.1.0) di GitHub Actions berhasil.
+- Build installer Windows x64 dan ARM64, macOS universal, serta Linux x64 dan ARM64 di GitHub Actions berhasil.
 
 Belum:
 
@@ -354,7 +363,7 @@ GraceBeam ditulis dari nol berdasarkan pengetahuan umum tentang fitur aplikasi p
 ## Hak cipta dan lisensi
 
 - Kode GraceBeam memakai lisensi MIT. Lihat [LICENSE](LICENSE).
-- Huruf Plus Jakarta Sans buatan Tokotype memakai SIL Open Font License. Lihat [ui/fonts/OFL.txt](ui/fonts/OFL.txt).
+- Huruf Atkinson Hyperlegible Next (The Atkinson Hyperlegible Next Project Authors) memakai SIL Open Font License. Lihat [ui/fonts/OFL.txt](ui/fonts/OFL.txt).
 - Lagu contoh (Amazing Grace, Blessed Assurance, Holy, Holy, Holy) adalah domain publik.
 - Alkitab contoh adalah cuplikan King James Version: domain publik di sebagian besar negara, tetapi di Inggris dilindungi Crown patent.
 - Lirik lagu modern dan banyak terjemahan Alkitab memiliki hak cipta. Gereja biasanya butuh lisensi (misalnya CCLI) untuk menampilkannya.
