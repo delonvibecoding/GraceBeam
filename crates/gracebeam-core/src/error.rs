@@ -2,17 +2,17 @@ use serde::{Serialize, Serializer};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("database error: {0}")]
+    #[error("Database bermasalah: {0}")]
     Db(#[from] rusqlite::Error),
-    #[error("XML error: {0}")]
+    #[error("File XML tidak bisa dibaca: {0}")]
     Xml(String),
-    #[error("file error: {0}")]
+    #[error("File tidak bisa dibuka: {0}")]
     Io(#[from] std::io::Error),
-    #[error("JSON error: {0}")]
+    #[error("Data JSON rusak: {0}")]
     Json(#[from] serde_json::Error),
     #[error("{0}")]
     Invalid(String),
-    #[error("not found: {0}")]
+    #[error("{0} tidak ditemukan")]
     NotFound(String),
 }
 

@@ -20,14 +20,14 @@ pub fn label_for(name: &str) -> String {
     let name = name.trim().to_ascii_lowercase();
     let (kind, num) = split_code(&name);
     let base = match kind {
-        "v" => "Verse",
-        "c" => "Chorus",
-        "p" => "Pre-Chorus",
+        "v" => "Bait",
+        "c" => "Reff",
+        "p" => "Pra-reff",
         "b" => "Bridge",
         "i" => "Intro",
-        "e" => "Ending",
+        "e" => "Penutup",
         "t" => "Tag",
-        _ => "Other",
+        _ => "Lainnya",
     };
     match num {
         Some(n) => format!("{base} {n}"),
@@ -50,11 +50,12 @@ pub fn code_for_label(label: &str) -> String {
     let kind = match words.as_str() {
         "v" | "verse" | "vs" | "bait" | "ayat" | "stanza" => "v",
         "c" | "chorus" | "reff" | "ref" | "refrain" | "reffrein" | "korus" => "c",
-        "p" | "pc" | "prechorus" | "prereff" | "preref" => "p",
+        "p" | "pc" | "prechorus" | "prereff" | "preref" | "prareff" | "praref" | "prachorus" => "p",
         "b" | "bridge" | "jembatan" => "b",
         "i" | "intro" => "i",
         "e" | "ending" | "outro" | "coda" | "penutup" => "e",
         "t" | "tag" => "t",
+        "o" | "other" | "lainnya" => "o",
         _ => "o",
     };
     format!("{kind}{digits}")
@@ -267,10 +268,11 @@ pub fn song_slides(song: &Song, max_lines: usize) -> Vec<Slide> {
 }
 
 fn song_footer(song: &Song) -> String {
-    let mut parts = vec![song.title.clone()];
-    if !song.author.is_empty() {
-        parts.push(song.author.clone());
-    }
+    let mut parts = vec![if song.author.is_empty() {
+        song.title.clone()
+    } else {
+        format!("{} ({})", song.title, song.author)
+    }];
     let c = song.copyright.trim_start_matches('©').trim();
     if !c.is_empty() {
         let lower = c.to_lowercase();
@@ -281,9 +283,9 @@ fn song_footer(song: &Song) -> String {
         }
     }
     if !song.ccli.is_empty() {
-        parts.push(format!("CCLI #{}", song.ccli));
+        parts.push(format!("CCLI {}", song.ccli));
     }
-    parts.join(" · ")
+    parts.join(". ")
 }
 
 pub fn song_presentation(song: &Song, max_lines: usize) -> Presentation {

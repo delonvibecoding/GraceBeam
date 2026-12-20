@@ -1,5 +1,5 @@
 {
-  "name": "mimbar-ui-tests",
+  "name": "gracebeam-ui-tests",
   "private": true,
   "type": "module",
   "description": "Tests for the pure frontend modules. The app itself has no npm dependencies.",

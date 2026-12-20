@@ -55,7 +55,7 @@ impl Db {
                     params![name, items, id],
                 )?;
                 if n == 0 {
-                    return Err(Error::NotFound(format!("jadwal #{id}")));
+                    return Err(Error::NotFound(format!("Jadwal #{id}")));
                 }
                 Ok(id)
             }
@@ -72,7 +72,7 @@ impl Db {
             .conn
             .query_row("SELECT name, items FROM schedules WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()?
-            .ok_or_else(|| Error::NotFound(format!("jadwal #{id}")))?;
+            .ok_or_else(|| Error::NotFound(format!("Jadwal #{id}")))?;
         Ok(Schedule { id: Some(id), name, items: serde_json::from_str(&items)? })
     }
 
@@ -91,7 +91,7 @@ impl Db {
     pub fn delete_schedule(&self, id: i64) -> Result<()> {
         let n = self.conn.execute("DELETE FROM schedules WHERE id = ?1", [id])?;
         if n == 0 {
-            return Err(Error::NotFound(format!("jadwal #{id}")));
+            return Err(Error::NotFound(format!("Jadwal #{id}")));
         }
         Ok(())
     }

@@ -1,12 +1,14 @@
-//! Core logic for Mimbar, a two-screen worship presentation app.
+//! Core logic for GraceBeam, a two-screen worship presentation app.
 //!
-//! Everything here is GUI-free so it can be unit tested with `cargo test -p mimbar-core`.
+//! Everything here is GUI-free so it can be unit tested with `cargo test -p gracebeam-core`.
 
 pub mod bible;
 pub mod books;
 pub mod db;
+pub mod easyworship;
 pub mod error;
 pub mod live;
+pub mod media;
 pub mod model;
 pub mod openlyrics;
 pub mod osis;

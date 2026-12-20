@@ -142,71 +142,40 @@ impl Db {
 
     /// Insert (id = None) or update a song. Returns its id.
     pub fn save_song(&self, song: &Song) -> Result<i64> {
-        let title = song.title.trim();
-        if title.is_empty() {
-            return Err(Error::invalid("Judul lagu wajib diisi"));
-        }
-        if song.sections.iter().all(|s| s.text.trim().is_empty()) {
-            return Err(Error::invalid("Lirik lagu masih kosong"));
-        }
+        validate_song(song)?;
         let tx = self.conn.unchecked_transaction()?;
-        let id = match song.id {
-            Some(id) => {
-                let n = tx.execute(
-                    "UPDATE songs SET title = ?1, author = ?2, copyright = ?3, ccli = ?4,
-                     verse_order = ?5, updated_at = unixepoch() WHERE id = ?6",
-                    params![
-                        title,
-                        song.author.trim(),
-                        song.copyright.trim(),
-                        song.ccli.trim(),
-                        song.verse_order.trim(),
-                        id
-                    ],
-                )?;
-                if n == 0 {
-                    return Err(Error::NotFound(format!("lagu #{id}")));
-                }
-                tx.execute("DELETE FROM song_sections WHERE song_id = ?1", [id])?;
-                tx.execute("DELETE FROM songs_fts WHERE rowid = ?1", [id])?;
-                id
-            }
-            None => {
-                tx.execute(
-                    "INSERT INTO songs(title, author, copyright, ccli, verse_order)
-                     VALUES (?1, ?2, ?3, ?4, ?5)",
-                    params![
-                        title,
-                        song.author.trim(),
-                        song.copyright.trim(),
-                        song.ccli.trim(),
-                        song.verse_order.trim()
-                    ],
-                )?;
-                tx.last_insert_rowid()
-            }
-        };
-        {
-            let mut stmt = tx.prepare(
-                "INSERT INTO song_sections(song_id, position, name, label, text)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
-            )?;
-            for (pos, s) in song.sections.iter().enumerate() {
-                stmt.execute(params![id, pos as i64, s.name, s.label, s.text])?;
-            }
-        }
-        let lyrics = song
-            .sections
-            .iter()
-            .map(|s| s.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n");
-        tx.execute(
-            "INSERT INTO songs_fts(rowid, title, author, lyrics) VALUES (?1, ?2, ?3, ?4)",
-            params![id, title, song.author.trim(), lyrics],
-        )?;
+        let id = write_song(&tx, song)?;
         tx.commit()?;
         Ok(id)
+    }
+
+    /// Insert many songs in one transaction (fast for big imports). Invalid songs are skipped
+    /// and reported; the rest are kept. Returns (saved count, error messages).
+    pub fn save_songs(&self, songs: &[Song]) -> Result<(usize, Vec<String>)> {
+        let mut tx = self.conn.unchecked_transaction()?;
+        let mut saved = 0;
+        let mut errors = Vec::new();
+        for song in songs {
+            if song.id.is_none() && is_duplicate(&tx, song)? {
+                errors.push(format!("{}: sudah ada, dilewati", song.title.trim()));
+                continue;
+            }
+            let result = validate_song(song).and_then(|_| {
+                let sp = tx.savepoint()?;
+                write_song(&sp, song)?;
+                sp.commit()?;
+                Ok(())
+            });
+            match result {
+                Ok(()) => saved += 1,
+                Err(e) => {
+                    let name = if song.title.trim().is_empty() { "(tanpa judul)" } else { song.title.trim() };
+                    errors.push(format!("{name}: {e}"));
+                }
+            }
+        }
+        tx.commit()?;
+        Ok((saved, errors))
     }
 
     pub fn get_song(&self, id: i64) -> Result<Song> {
@@ -228,7 +197,7 @@ impl Db {
                 },
             )
             .optional()?
-            .ok_or_else(|| Error::NotFound(format!("lagu #{id}")))?;
+            .ok_or_else(|| Error::NotFound(format!("Lagu #{id}")))?;
         let mut stmt = self.conn.prepare(
             "SELECT name, label, text FROM song_sections WHERE song_id = ?1 ORDER BY position",
         )?;
@@ -247,7 +216,7 @@ impl Db {
         let n = tx.execute("DELETE FROM songs WHERE id = ?1", [id])?;
         tx.commit()?;
         if n == 0 {
-            return Err(Error::NotFound(format!("lagu #{id}")));
+            return Err(Error::NotFound(format!("Lagu #{id}")));
         }
         Ok(())
     }
@@ -291,6 +260,69 @@ impl Db {
             }
         }
     }
+}
+
+/// Same title (case-insensitive) and same lyrics as a song already in the library.
+fn is_duplicate(conn: &Connection, song: &Song) -> Result<bool> {
+    let lyrics = song.sections.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join("\n");
+    let mut stmt = conn.prepare_cached(
+        "SELECT f.lyrics FROM songs s JOIN songs_fts f ON f.rowid = s.id WHERE s.title = ?1 COLLATE NOCASE",
+    )?;
+    let found = stmt
+        .query_map([song.title.trim()], |r| r.get::<_, String>(0))?
+        .filter_map(|r| r.ok())
+        .any(|l| l == lyrics);
+    Ok(found)
+}
+
+fn validate_song(song: &Song) -> Result<()> {
+    if song.title.trim().is_empty() {
+        return Err(Error::invalid("Judul lagu wajib diisi"));
+    }
+    if song.sections.iter().all(|s| s.text.trim().is_empty()) {
+        return Err(Error::invalid("Lirik lagu masih kosong"));
+    }
+    Ok(())
+}
+
+fn write_song(conn: &Connection, song: &Song) -> Result<i64> {
+    let title = song.title.trim();
+    let id = match song.id {
+        Some(id) => {
+            let n = conn.execute(
+                "UPDATE songs SET title = ?1, author = ?2, copyright = ?3, ccli = ?4,
+                 verse_order = ?5, updated_at = unixepoch() WHERE id = ?6",
+                params![title, song.author.trim(), song.copyright.trim(), song.ccli.trim(), song.verse_order.trim(), id],
+            )?;
+            if n == 0 {
+                return Err(Error::NotFound(format!("Lagu #{id}")));
+            }
+            conn.execute("DELETE FROM song_sections WHERE song_id = ?1", [id])?;
+            conn.execute("DELETE FROM songs_fts WHERE rowid = ?1", [id])?;
+            id
+        }
+        None => {
+            conn.execute(
+                "INSERT INTO songs(title, author, copyright, ccli, verse_order) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![title, song.author.trim(), song.copyright.trim(), song.ccli.trim(), song.verse_order.trim()],
+            )?;
+            conn.last_insert_rowid()
+        }
+    };
+    {
+        let mut stmt = conn.prepare_cached(
+            "INSERT INTO song_sections(song_id, position, name, label, text) VALUES (?1, ?2, ?3, ?4, ?5)",
+        )?;
+        for (pos, s) in song.sections.iter().enumerate() {
+            stmt.execute(params![id, pos as i64, s.name, s.label, s.text])?;
+        }
+    }
+    let lyrics = song.sections.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join("\n");
+    conn.execute(
+        "INSERT INTO songs_fts(rowid, title, author, lyrics) VALUES (?1, ?2, ?3, ?4)",
+        params![id, title, song.author.trim(), lyrics],
+    )?;
+    Ok(id)
 }
 
 /// Turn free text into a safe FTS5 query: every word becomes a quoted prefix term, AND-ed.

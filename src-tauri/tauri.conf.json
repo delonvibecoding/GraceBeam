@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Mimbar",
-  "version": "0.1.0",
-  "identifier": "app.mimbar.worship",
+  "productName": "GraceBeam",
+  "version": "0.2.0",
+  "identifier": "io.github.delonvibecoding.gracebeam",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Mimbar",
+        "title": "GraceBeam",
         "url": "index.html",
         "width": 1440,
         "height": 900,
@@ -21,7 +21,7 @@
       },
       {
         "label": "live",
-        "title": "Mimbar Live",
+        "title": "GraceBeam, layar proyektor",
         "url": "live.html",
         "width": 960,
         "height": 540,
@@ -40,16 +40,47 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis",
+      "deb",
+      "rpm",
+      "appimage",
+      "dmg",
+      "app"
+    ],
     "category": "Utility",
-    "shortDescription": "Presentasi ibadah dua layar yang ringan dan gratis",
-    "longDescription": "Mimbar menampilkan lirik lagu, ayat Alkitab, teks dan media latar ke layar proyektor, dengan panel operator terpisah.",
+    "shortDescription": "Aplikasi presentasi ibadah dua layar yang ringan dan gratis",
+    "longDescription": "GraceBeam menampilkan lirik lagu, ayat Alkitab, teks pengumuman, serta gambar dan video latar ke layar proyektor, dengan layar operator terpisah.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "GraceBeam",
+    "copyright": "© 2026 Delong. Lisensi MIT.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "languages": [
+          "Indonesian"
+        ],
+        "installMode": "currentUser"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    },
+    "linux": {
+      "deb": {
+        "section": "utils"
+      },
+      "rpm": {
+        "release": "1"
+      }
+    }
   }
 }

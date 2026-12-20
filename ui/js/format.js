@@ -1,8 +1,8 @@
 // Small pure helpers shared by the windows.
 
-export const MODE_LABEL = { black: 'BLACK', clear: 'CLEAR', logo: 'LOGO' };
+export const MODE_LABEL = { black: 'Layar sedang hitam', clear: 'Teks sedang disembunyikan', logo: 'Logo sedang tampil' };
 
-export const KIND_LABEL = { song: 'Lagu', bible: 'Alkitab', text: 'Teks', media: 'Media' };
+export const KIND_LABEL = { song: 'Lagu', bible: 'Alkitab', text: 'Teks', media: 'Gambar atau video' };
 
 /** Move an element inside a copy of `list`. Out-of-range moves return the list unchanged. */
 export function moveItem(list, from, to) {

@@ -3,97 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mimbar</title>
+  <title>GraceBeam</title>
   <link rel="stylesheet" href="css/stage.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="operator">
   <header class="topbar">
-    <div class="brand"><img src="img/icon.png" alt=""><span>Mimbar</span></div>
-    <div class="sched-name">
-      <input id="schedName" type="text" value="Ibadah" aria-label="Nama jadwal" spellcheck="false">
-      <span id="dirtyDot" class="dirty" title="Belum disimpan" hidden></span>
-    </div>
+    <div class="brand"><img src="img/icon.png" alt=""><span>GraceBeam</span></div>
+    <label class="sched-name" title="Klik untuk mengganti nama jadwal">
+      <span class="sr">Nama jadwal</span>
+      <input id="schedName" type="text" value="Ibadah" spellcheck="false" maxlength="80">
+      <span id="dirtyDot" class="dirty" hidden>Belum disimpan</span>
+    </label>
     <div class="toolbar">
-      <button id="btnNewSched" class="ghost" title="Jadwal baru">Baru</button>
-      <button id="btnOpenSched" class="ghost" title="Buka jadwal">Buka</button>
-      <button id="btnSaveSched" class="ghost" title="Simpan jadwal (Ctrl+S)">Simpan</button>
+      <button id="btnSaveSched" title="Simpan jadwal ini (Ctrl+S)">Simpan</button>
+      <button id="btnOpenSched" title="Buka jadwal yang pernah disimpan">Buka</button>
+      <button id="btnNewSched" title="Mulai jadwal kosong">Jadwal baru</button>
     </div>
     <div class="spacer"></div>
+    <div id="projector" class="projector off">
+      <span class="lamp" aria-hidden="true"></span>
+      <span id="projectorText">Layar proyektor mati</span>
+      <select id="monitorSelect" aria-label="Monitor untuk layar proyektor" title="Pilih monitor untuk layar proyektor"></select>
+      <button id="btnLiveWin" class="primary" title="Nyalakan layar proyektor (F5)">Nyalakan proyektor</button>
+    </div>
     <div class="toolbar">
-      <button id="btnTheme" class="ghost" title="Atur tampilan output">Tema</button>
-      <select id="monitorSelect" aria-label="Monitor output" title="Monitor untuk layar live"></select>
-      <button id="btnLiveWin" class="primary" title="Buka layar live (F5)">Tampilkan Live</button>
-      <button id="btnHelp" class="ghost icon" title="Shortcut keyboard">?</button>
+      <button id="btnTheme" title="Atur huruf, warna, dan latar di layar proyektor">Tampilan</button>
+      <button id="btnHelp" title="Panduan singkat dan tombol keyboard">Bantuan</button>
     </div>
   </header>
 
   <main class="workspace">
-    <section class="panel schedule">
-      <div class="panel-head"><h2>Jadwal</h2><span id="schedCount" class="muted"></span></div>
-      <ol id="scheduleList" class="schedule-list" tabindex="0" aria-label="Daftar item jadwal"></ol>
+    <section class="panel schedule" aria-labelledby="hSched">
+      <div class="panel-head"><h2 id="hSched">Jadwal ibadah</h2><span id="schedCount" class="muted"></span></div>
+      <ol id="scheduleList" class="schedule-list" aria-label="Urutan acara"></ol>
       <div class="panel-foot">
-        <button id="btnUp" class="ghost small" title="Naikkan">▲</button>
-        <button id="btnDown" class="ghost small" title="Turunkan">▼</button>
-        <button id="btnRemove" class="ghost small danger" title="Hapus dari jadwal">Hapus</button>
+        <button id="btnUp" class="small" title="Pindahkan ke atas">Naik</button>
+        <button id="btnDown" class="small" title="Pindahkan ke bawah">Turun</button>
+        <div class="spacer"></div>
+        <button id="btnRemove" class="small danger" title="Keluarkan dari jadwal">Keluarkan</button>
       </div>
     </section>
 
-    <section class="panel preview">
+    <section class="panel preview" aria-labelledby="hPrev">
       <div class="panel-head">
-        <h2>Preview</h2><span id="previewTitle" class="muted ellipsis"></span>
-        <div class="spacer"></div>
-        <button id="btnGoLive" class="primary" title="Kirim ke live (Enter)" disabled>Go Live ▸</button>
+        <h2 id="hPrev">Persiapan</h2>
+        <span id="previewTitle" class="muted ellipsis"></span>
       </div>
       <div class="monitor"><div id="previewStage" class="stage-host"></div></div>
-      <div id="previewSlides" class="slide-grid" aria-label="Slide preview"></div>
+      <div class="go-row">
+        <button id="btnGoLive" class="go" title="Tampilkan slide terpilih di layar proyektor (Enter)" disabled>Tayangkan ke layar</button>
+      </div>
+      <div id="previewSlides" class="slide-grid" aria-label="Slide yang disiapkan"></div>
     </section>
 
-    <section class="panel live">
+    <section class="panel live" aria-labelledby="hLive">
       <div class="panel-head">
-        <h2><span class="live-dot"></span>Live</h2><span id="liveTitle" class="muted ellipsis"></span>
-        <div class="spacer"></div>
-        <button id="btnPrev" class="ghost small" title="Slide sebelumnya (←)">◂</button>
-        <button id="btnNext" class="ghost small" title="Slide berikutnya (Space / →)">▸</button>
+        <h2 id="hLive"><span class="tally" aria-hidden="true"></span>Sedang tayang</h2>
+        <span id="liveTitle" class="muted ellipsis"></span>
       </div>
-      <div class="monitor live-monitor"><div id="liveStage" class="stage-host"></div><span id="modeBadge" class="mode-badge" hidden></span></div>
-      <div class="mode-bar">
-        <button id="btnBlack" class="mode" data-mode="black" title="Layar hitam (B)">Black</button>
-        <button id="btnClear" class="mode" data-mode="clear" title="Sembunyikan teks (C)">Clear</button>
-        <button id="btnLogo" class="mode" data-mode="logo" title="Tampilkan logo (L)">Logo</button>
-        <button id="btnUnload" class="ghost small" title="Kosongkan layar live">Kosongkan</button>
+      <div class="monitor"><div id="liveStage" class="stage-host"></div><div id="modeBanner" class="mode-banner" hidden></div></div>
+      <div class="nav-row">
+        <button id="btnPrev" class="nav" title="Slide sebelumnya (panah kiri)">Sebelumnya</button>
+        <button id="btnNext" class="nav" title="Slide berikutnya (spasi atau panah kanan)">Berikutnya</button>
       </div>
-      <div id="liveSlides" class="slide-grid" aria-label="Slide live"></div>
+      <div class="mode-row">
+        <button class="mode" data-mode="black" title="Layar jadi hitam total (B)">Layar hitam</button>
+        <button class="mode" data-mode="clear" title="Teks disembunyikan, latar tetap tampil (C)">Sembunyikan teks</button>
+        <button class="mode" data-mode="logo" title="Tampilkan logo gereja (L)">Logo</button>
+        <button id="btnUnload" class="small" title="Hapus slide dari layar proyektor">Kosongkan</button>
+      </div>
+      <div id="liveSlides" class="slide-grid" aria-label="Slide yang sedang tayang"></div>
     </section>
 
-    <section class="panel library">
+    <section class="panel library" aria-label="Cari dan tambah ke jadwal">
       <nav class="tabs" role="tablist">
         <button role="tab" class="tab active" data-tab="songs">Lagu</button>
         <button role="tab" class="tab" data-tab="bible">Alkitab</button>
-        <button role="tab" class="tab" data-tab="text">Teks</button>
-        <button role="tab" class="tab" data-tab="media">Media</button>
+        <button role="tab" class="tab" data-tab="text">Teks bebas</button>
+        <button role="tab" class="tab" data-tab="media">Gambar &amp; video</button>
       </nav>
 
       <div class="tab-body active" data-tab="songs">
         <div class="lib-col">
-          <div class="search-row">
-            <input id="songSearch" type="search" placeholder="Cari judul, penulis, atau lirik… (Ctrl+F)" spellcheck="false">
-          </div>
-          <ul id="songResults" class="result-list" tabindex="0"></ul>
+          <input id="songSearch" type="search" placeholder="Cari judul, penulis, atau potongan lirik" spellcheck="false" aria-label="Cari lagu">
+          <ul id="songResults" class="result-list" aria-label="Hasil pencarian lagu"></ul>
           <div class="lib-actions">
-            <button id="btnSongNew" class="ghost small">+ Lagu baru</button>
-            <button id="btnSongImport" class="ghost small">Impor…</button>
+            <button id="btnSongNew" class="small">Tulis lagu baru</button>
+            <button id="btnSongImport" class="small" title="Dari EasyWorship (Songs.db), OpenLyrics (.xml), atau teks (.txt)">Impor lagu</button>
             <span id="songCount" class="muted small-text"></span>
           </div>
         </div>
         <div class="lib-col detail">
           <div class="detail-head">
-            <div><h3 id="songTitle">Pilih lagu</h3><p id="songMeta" class="muted"></p></div>
-            <div class="spacer"></div>
-            <button id="btnSongEdit" class="ghost small" disabled>Edit</button>
-            <button id="btnSongExport" class="ghost small" disabled>Ekspor</button>
-            <button id="btnSongDelete" class="ghost small danger" disabled>Hapus</button>
-            <button id="btnSongAdd" class="primary small" disabled>+ Jadwal</button>
+            <div class="detail-title"><h3 id="songTitle">Belum ada lagu yang dipilih</h3><p id="songMeta" class="muted">Klik salah satu lagu di daftar untuk melihat liriknya.</p></div>
+            <div class="detail-actions">
+              <button id="btnSongEdit" class="small" disabled>Ubah</button>
+              <button id="btnSongExport" class="small" disabled title="Simpan sebagai file OpenLyrics">Simpan ke file</button>
+              <button id="btnSongDelete" class="small danger" disabled>Hapus</button>
+              <button id="btnSongAdd" class="primary" disabled>Tambah ke jadwal</button>
+            </div>
           </div>
           <div id="songLyrics" class="lyrics"></div>
         </div>
@@ -101,24 +110,29 @@
 
       <div class="tab-body" data-tab="bible">
         <div class="lib-col">
-          <div class="search-row">
-            <select id="bibleSelect" aria-label="Versi Alkitab"></select>
-            <input id="bibleRef" type="text" placeholder="Referensi, contoh: Yoh 3:16-18" spellcheck="false">
+          <label class="field">Versi Alkitab<select id="bibleSelect"></select></label>
+          <label class="field">Ayat yang mau ditampilkan
+            <input id="bibleRef" type="text" placeholder="Contoh: Yoh 3:16-18" spellcheck="false">
+          </label>
+          <div class="examples" aria-label="Contoh penulisan">
+            <span class="muted small-text">Contoh:</span>
+            <button class="chip" data-ref="Yoh 3:16">Yoh 3:16</button>
+            <button class="chip" data-ref="Mzm 23">Mzm 23</button>
+            <button class="chip" data-ref="1 Kor 13:4-7">1 Kor 13:4-7</button>
           </div>
-          <div class="search-row">
-            <input id="bibleSearch" type="search" placeholder="Cari kata di ayat…" spellcheck="false">
-          </div>
-          <ul id="bibleResults" class="result-list" tabindex="0"></ul>
+          <label class="field">Atau cari kata di dalam ayat
+            <input id="bibleSearch" type="search" placeholder="Contoh: gembala" spellcheck="false">
+          </label>
+          <ul id="bibleResults" class="result-list" aria-label="Hasil pencarian ayat"></ul>
           <div class="lib-actions">
-            <button id="btnBibleImport" class="ghost small">Impor modul…</button>
-            <button id="btnBibleDelete" class="ghost small danger">Hapus versi</button>
+            <button id="btnBibleImport" class="small" title="File OSIS atau Zefania XML">Tambah versi Alkitab</button>
+            <button id="btnBibleDelete" class="small danger">Hapus versi ini</button>
           </div>
         </div>
         <div class="lib-col detail">
           <div class="detail-head">
-            <div><h3 id="bibleTitle">Ketik referensi</h3><p id="bibleMeta" class="muted"></p></div>
-            <div class="spacer"></div>
-            <button id="btnBibleAdd" class="primary small" disabled>+ Jadwal</button>
+            <div class="detail-title"><h3 id="bibleTitle">Ketik ayat di sebelah kiri</h3><p id="bibleMeta" class="muted">Boleh pakai singkatan, misalnya Kej, Mzm, Yoh, Rm.</p></div>
+            <div class="detail-actions"><button id="btnBibleAdd" class="primary" disabled>Tambah ke jadwal</button></div>
           </div>
           <div id="bibleVerses" class="lyrics"></div>
         </div>
@@ -126,21 +140,27 @@
 
       <div class="tab-body" data-tab="text">
         <div class="lib-col wide">
-          <div class="search-row"><input id="textTitle" type="text" placeholder="Judul, contoh: Pengumuman"></div>
-          <textarea id="textBody" placeholder="Tulis teks. Pisahkan slide dengan baris kosong."></textarea>
-          <div class="lib-actions"><button id="btnTextAdd" class="primary small">+ Jadwal</button></div>
+          <label class="field">Judul<input id="textTitle" type="text" placeholder="Contoh: Pengumuman"></label>
+          <label class="field grow">Isi teks
+            <textarea id="textBody" placeholder="Tulis teksnya di sini. Kosongkan satu baris untuk pindah ke slide berikutnya."></textarea>
+          </label>
+          <div class="lib-actions"><button id="btnTextAdd" class="primary">Tambah ke jadwal</button></div>
         </div>
       </div>
 
       <div class="tab-body" data-tab="media">
-        <div class="lib-col wide">
-          <p class="muted">Gambar atau video bisa ditambahkan ke jadwal sebagai slide, atau dijadikan latar tema.</p>
+        <div class="lib-col media-side">
+          <p class="muted">Tambahkan folder berisi gambar atau video latar. Folder media dari EasyWorship juga bisa langsung dipakai.</p>
+          <ul id="mediaFolders" class="folder-list" aria-label="Folder media"></ul>
           <div class="lib-actions">
-            <button id="btnMediaAdd" class="primary small">+ Gambar/video ke jadwal</button>
-            <button id="btnMediaBgImage" class="ghost small">Jadikan gambar latar…</button>
-            <button id="btnMediaBgVideo" class="ghost small">Jadikan video latar…</button>
-            <button id="btnMediaBgClear" class="ghost small danger">Hapus latar</button>
+            <button id="btnMediaFolder" class="primary small">Tambah folder</button>
+            <button id="btnMediaFile" class="small">Pilih satu file</button>
           </div>
+          <button id="btnMediaBgClear" class="small danger">Hapus latar dari tampilan</button>
+        </div>
+        <div class="lib-col detail">
+          <input id="mediaFilter" type="search" placeholder="Saring nama file" spellcheck="false" aria-label="Saring media">
+          <div id="mediaGrid" class="media-grid" aria-label="Daftar gambar dan video"></div>
         </div>
       </div>
     </section>
@@ -149,21 +169,30 @@
   <!-- Song editor -->
   <dialog id="songDialog" class="modal wide">
     <form method="dialog" id="songForm">
-      <header><h2 id="songDialogTitle">Lagu baru</h2></header>
+      <header><h2 id="songDialogTitle">Tulis lagu baru</h2></header>
       <div class="form-grid">
-        <label>Judul<input name="title" required></label>
-        <label>Penulis<input name="author"></label>
-        <label>Hak cipta<input name="copyright"></label>
-        <label>CCLI<input name="ccli" inputmode="numeric"></label>
-        <label class="span2">Urutan (opsional)<input name="verse_order" placeholder="v1 c v2 c b c" spellcheck="false"></label>
+        <label class="field">Judul lagu<input name="title" required></label>
+        <label class="field">Penulis<input name="author"></label>
+        <label class="field">Hak cipta<input name="copyright" placeholder="Contoh: 2015 Nama Penerbit"></label>
+        <label class="field">Nomor CCLI<input name="ccli" inputmode="numeric"></label>
       </div>
-      <label class="block">Lirik
-        <textarea name="text" class="mono" rows="16" spellcheck="false" placeholder="[Verse 1]&#10;baris lirik&#10;&#10;[Chorus]&#10;baris lirik"></textarea>
+      <label class="field block">Lirik
+        <textarea name="text" class="mono" rows="14" spellcheck="false" placeholder="[Bait 1]&#10;baris lirik&#10;baris lirik&#10;&#10;[Reff]&#10;baris lirik"></textarea>
       </label>
-      <p class="hint">Header: [Verse 1], [Chorus]/[Reff], [Pre-Chorus], [Bridge], [Intro], [Ending], [Tag]. Header yang diulang = pengulangan. Baris kosong di dalam bagian = slide baru. Kode urutan: v1, c, p, b, i, e, t.</p>
+      <details class="howto">
+        <summary>Cara menulis lirik</summary>
+        <ul>
+          <li>Tulis nama bagian di dalam kurung siku: [Bait 1], [Reff], [Pra-reff], [Bridge], [Intro], [Penutup].</li>
+          <li>Kalau reff dinyanyikan lagi, cukup tulis [Reff] lagi tanpa isi. Urutannya otomatis ikut.</li>
+          <li>Baris kosong di dalam satu bagian artinya pindah ke slide berikutnya.</li>
+          <li>Kalau tidak ada nama bagian sama sekali, setiap bait dianggap Bait 1, Bait 2, dan seterusnya.</li>
+        </ul>
+      </details>
+      <label class="field">Urutan nyanyi (boleh dikosongkan)<input name="verse_order" placeholder="Contoh: v1 c v2 c b c" spellcheck="false"></label>
+      <p class="hint">Kode urutan: v1 = Bait 1, c = Reff, p = Pra-reff, b = Bridge, i = Intro, e = Penutup.</p>
       <footer>
-        <button value="cancel" class="ghost" formnovalidate>Batal</button>
-        <button id="songSave" value="save" class="primary">Simpan</button>
+        <button value="cancel" formnovalidate>Batal</button>
+        <button value="save" class="primary">Simpan lagu</button>
       </footer>
     </form>
   </dialog>
@@ -173,85 +202,103 @@
     <form method="dialog">
       <header><h2>Buka jadwal</h2></header>
       <ul id="schedFiles" class="result-list tall"></ul>
-      <footer><button value="cancel" class="ghost">Tutup</button></footer>
+      <footer><button value="cancel">Tutup</button></footer>
     </form>
   </dialog>
 
   <!-- Theme -->
   <dialog id="themeDialog" class="modal theme">
     <form method="dialog" id="themeForm">
-      <header><h2>Tema output</h2></header>
+      <header><h2>Tampilan layar proyektor</h2><p class="muted">Perubahan langsung terlihat di contoh sebelah kanan. Klik Simpan tampilan supaya dipakai di layar.</p></header>
       <div class="theme-layout">
         <div class="theme-fields">
-          <fieldset><legend>Teks</legend>
-            <label>Font<input name="font_family" list="fontList" spellcheck="false"></label>
-            <datalist id="fontList">
-              <option value="&quot;Segoe UI&quot;, &quot;Inter&quot;, &quot;Noto Sans&quot;, &quot;Helvetica Neue&quot;, Arial, sans-serif">
-              <option value="Georgia, &quot;Times New Roman&quot;, serif">
-              <option value="&quot;Trebuchet MS&quot;, &quot;DejaVu Sans&quot;, sans-serif">
-              <option value="Impact, &quot;Arial Black&quot;, sans-serif">
-              <option value="Verdana, &quot;DejaVu Sans&quot;, sans-serif">
-            </datalist>
-            <label><span>Ukuran <output data-for="font_size"></output></span><input name="font_size" type="range" min="24" max="200" step="2"></label>
-            <label>Tebal<select name="font_weight"><option value="400">Normal</option><option value="500">Medium</option><option value="600">Semi bold</option><option value="700">Bold</option><option value="800">Extra bold</option><option value="900">Black</option></select></label>
-            <label><span>Spasi baris <output data-for="line_height"></output></span><input name="line_height" type="range" min="0.9" max="2" step="0.05"></label>
-            <label>Warna<input name="color" type="color"></label>
-            <label class="check"><input name="uppercase" type="checkbox">Huruf kapital</label>
-            <label class="check"><input name="shadow" type="checkbox">Bayangan</label>
-            <label><span>Blur bayangan <output data-for="shadow_blur"></output></span><input name="shadow_blur" type="range" min="0" max="60"></label>
-            <label><span>Outline <output data-for="outline"></output></span><input name="outline" type="range" min="0" max="12"></label>
-            <label>Warna outline<input name="outline_color" type="color"></label>
+          <fieldset><legend>Huruf</legend>
+            <label class="field">Jenis huruf
+              <select name="font_family">
+                <option value="&quot;Plus Jakarta Sans&quot;, &quot;Segoe UI&quot;, &quot;Noto Sans&quot;, Arial, sans-serif">Plus Jakarta Sans (bawaan)</option>
+                <option value="&quot;Segoe UI&quot;, &quot;Noto Sans&quot;, &quot;Helvetica Neue&quot;, Arial, sans-serif">Huruf sistem</option>
+                <option value="Georgia, &quot;Times New Roman&quot;, serif">Serif (Georgia)</option>
+                <option value="Verdana, &quot;DejaVu Sans&quot;, sans-serif">Lebar (Verdana)</option>
+                <option value="Impact, &quot;Arial Black&quot;, sans-serif">Tebal padat (Impact)</option>
+              </select>
+            </label>
+            <label class="field range"><span>Ukuran maksimal</span><output data-for="font_size"></output><input name="font_size" type="range" min="24" max="200" step="2"></label>
+            <label class="field">Ketebalan<select name="font_weight"><option value="400">Biasa</option><option value="500">Agak tebal</option><option value="600">Tebal</option><option value="700">Sangat tebal</option><option value="800">Paling tebal</option></select></label>
+            <label class="field range"><span>Jarak antarbaris</span><output data-for="line_height"></output><input name="line_height" type="range" min="0.9" max="2" step="0.05"></label>
+            <label class="field">Warna huruf<input name="color" type="color"></label>
+            <label class="check"><input name="uppercase" type="checkbox">Semua huruf kapital</label>
+            <label class="check"><input name="shadow" type="checkbox">Bayangan di belakang huruf</label>
+            <label class="field range"><span>Kehalusan bayangan</span><output data-for="shadow_blur"></output><input name="shadow_blur" type="range" min="0" max="60"></label>
+            <label class="field range"><span>Garis tepi huruf</span><output data-for="outline"></output><input name="outline" type="range" min="0" max="12"></label>
+            <label class="field">Warna garis tepi<input name="outline_color" type="color"></label>
           </fieldset>
-          <fieldset><legend>Posisi</legend>
-            <label>Rata<select name="align"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label>
-            <label>Vertikal<select name="valign"><option value="top">Atas</option><option value="middle">Tengah</option><option value="bottom">Bawah</option></select></label>
-            <label><span>Padding <output data-for="padding"></output></span><input name="padding" type="range" min="0" max="300" step="4"></label>
-            <label>Baris per slide lagu<select name="max_lines"><option value="0">Tanpa batas</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
-            <label class="check"><input name="show_footer" type="checkbox">Tampilkan footer (judul/ayat)</label>
-            <label><span>Ukuran footer <output data-for="footer_size"></output></span><input name="footer_size" type="range" min="14" max="60"></label>
+          <fieldset><legend>Posisi teks</legend>
+            <label class="field">Rata<select name="align"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label>
+            <label class="field">Letak<select name="valign"><option value="top">Atas</option><option value="middle">Tengah</option><option value="bottom">Bawah</option></select></label>
+            <label class="field range"><span>Jarak dari tepi layar</span><output data-for="padding"></output><input name="padding" type="range" min="0" max="300" step="4"></label>
+            <label class="field">Baris lirik per slide<select name="max_lines"><option value="0">Tidak dibatasi</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
+            <label class="check"><input name="show_footer" type="checkbox">Tampilkan judul lagu atau ayat di bawah</label>
+            <label class="field range"><span>Ukuran tulisan bawah</span><output data-for="footer_size"></output><input name="footer_size" type="range" min="14" max="60"></label>
           </fieldset>
-          <fieldset><legend>Latar &amp; transisi</legend>
-            <label>Warna latar<input name="bg_color" type="color"></label>
-            <div class="media-field"><span>Gambar</span><code data-path="bg_image">—</code><button type="button" class="ghost small" data-pick="bg_image" data-kind="image">Pilih</button><button type="button" class="ghost small" data-clear="bg_image">×</button></div>
-            <div class="media-field"><span>Video</span><code data-path="bg_video">—</code><button type="button" class="ghost small" data-pick="bg_video" data-kind="video">Pilih</button><button type="button" class="ghost small" data-clear="bg_video">×</button></div>
-            <div class="media-field"><span>Logo</span><code data-path="logo_path">—</code><button type="button" class="ghost small" data-pick="logo_path" data-kind="image">Pilih</button><button type="button" class="ghost small" data-clear="logo_path">×</button></div>
-            <label><span>Peredup latar <output data-for="bg_dim"></output></span><input name="bg_dim" type="range" min="0" max="90"></label>
-            <label><span>Durasi fade (ms) <output data-for="transition_ms"></output></span><input name="transition_ms" type="range" min="0" max="1500" step="50"></label>
+          <fieldset><legend>Latar dan logo</legend>
+            <label class="field">Warna latar<input name="bg_color" type="color"></label>
+            <div class="media-field"><span>Gambar latar</span><code data-path="bg_image">Belum ada</code><button type="button" class="small" data-pick="bg_image" data-kind="image">Pilih</button><button type="button" class="small" data-clear="bg_image">Hapus</button></div>
+            <div class="media-field"><span>Video latar</span><code data-path="bg_video">Belum ada</code><button type="button" class="small" data-pick="bg_video" data-kind="video">Pilih</button><button type="button" class="small" data-clear="bg_video">Hapus</button></div>
+            <div class="media-field"><span>Logo</span><code data-path="logo_path">Belum ada</code><button type="button" class="small" data-pick="logo_path" data-kind="image">Pilih</button><button type="button" class="small" data-clear="logo_path">Hapus</button></div>
+            <label class="field range"><span>Gelapkan latar</span><output data-for="bg_dim"></output><input name="bg_dim" type="range" min="0" max="90"></label>
+            <label class="field range"><span>Lama perpindahan slide (milidetik)</span><output data-for="transition_ms"></output><input name="transition_ms" type="range" min="0" max="1500" step="50"></label>
           </fieldset>
         </div>
         <div class="theme-preview">
           <div class="monitor"><div id="themeStage" class="stage-host"></div></div>
-          <p class="hint">Preview memakai contoh lirik. Teks otomatis mengecil kalau tidak muat.</p>
+          <p class="hint">Kalau teks terlalu panjang, ukurannya otomatis mengecil supaya tetap muat di layar.</p>
         </div>
       </div>
       <footer>
-        <button type="button" id="themeReset" class="ghost">Default</button>
+        <button type="button" id="themeReset">Kembalikan ke bawaan</button>
         <div class="spacer"></div>
-        <button value="cancel" class="ghost" formnovalidate>Batal</button>
-        <button value="save" class="primary">Simpan tema</button>
+        <button value="cancel" formnovalidate>Batal</button>
+        <button value="save" class="primary">Simpan tampilan</button>
       </footer>
     </form>
   </dialog>
 
   <!-- Help -->
-  <dialog id="helpDialog" class="modal">
+  <dialog id="helpDialog" class="modal wide">
     <form method="dialog">
-      <header><h2>Shortcut keyboard</h2></header>
-      <table class="keys">
-        <tr><td><kbd>Space</kbd> <kbd>→</kbd> <kbd>PgDn</kbd></td><td>Slide berikutnya</td></tr>
-        <tr><td><kbd>←</kbd> <kbd>PgUp</kbd> <kbd>Backspace</kbd></td><td>Slide sebelumnya</td></tr>
-        <tr><td><kbd>Enter</kbd></td><td>Go live dari preview</td></tr>
-        <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Pindah item jadwal</td></tr>
-        <tr><td><kbd>1</kbd>–<kbd>9</kbd></td><td>Lompat ke slide live</td></tr>
-        <tr><td><kbd>B</kbd> / <kbd>.</kbd></td><td>Black</td></tr>
-        <tr><td><kbd>C</kbd></td><td>Clear (sembunyikan teks)</td></tr>
-        <tr><td><kbd>L</kbd></td><td>Logo</td></tr>
-        <tr><td><kbd>Esc</kbd></td><td>Kembali normal</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Cari lagu</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Simpan jadwal</td></tr>
-        <tr><td><kbd>F5</kbd></td><td>Buka layar live</td></tr>
-      </table>
-      <footer><button value="cancel" class="primary">Oke</button></footer>
+      <header><h2>Panduan singkat</h2></header>
+      <div class="help-grid">
+        <section>
+          <h3>Langkah saat ibadah</h3>
+          <ol class="steps">
+            <li>Klik <strong>Nyalakan proyektor</strong> di kanan atas supaya layar proyektor menyala.</li>
+            <li>Di bagian bawah, cari lagu atau ayat, lalu klik <strong>Tambah ke jadwal</strong>.</li>
+            <li>Klik acara di <strong>Jadwal ibadah</strong>. Slide-nya muncul di <strong>Persiapan</strong>.</li>
+            <li>Klik slide pertama, lalu klik <strong>Tayangkan ke layar</strong>.</li>
+            <li>Pakai <strong>Berikutnya</strong> dan <strong>Sebelumnya</strong> selama lagu berjalan.</li>
+            <li>Kalau ada yang salah tampil, klik <strong>Layar hitam</strong>. Klik sekali lagi untuk kembali.</li>
+          </ol>
+        </section>
+        <section>
+          <h3>Tombol keyboard</h3>
+          <table class="keys">
+            <tr><td><kbd>Spasi</kbd> <kbd>→</kbd> <kbd>PgDn</kbd></td><td>Slide berikutnya</td></tr>
+            <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Slide sebelumnya</td></tr>
+            <tr><td><kbd>Enter</kbd></td><td>Tayangkan slide persiapan</td></tr>
+            <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Pindah acara di jadwal</td></tr>
+            <tr><td><kbd>1</kbd> sampai <kbd>9</kbd></td><td>Lompat ke slide nomor itu</td></tr>
+            <tr><td><kbd>B</kbd></td><td>Layar hitam</td></tr>
+            <tr><td><kbd>C</kbd></td><td>Sembunyikan teks</td></tr>
+            <tr><td><kbd>L</kbd></td><td>Logo</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Kembali normal</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd></td><td>Cari lagu</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Simpan jadwal</td></tr>
+            <tr><td><kbd>F5</kbd></td><td>Nyalakan layar proyektor</td></tr>
+          </table>
+          <p class="hint">Remote presentasi (clicker) biasanya mengirim PgUp dan PgDn, jadi langsung bisa dipakai.</p>
+        </section>
+      </div>
+      <footer><button value="cancel" class="primary">Mengerti</button></footer>
     </form>
   </dialog>
 

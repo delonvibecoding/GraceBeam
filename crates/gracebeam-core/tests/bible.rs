@@ -1,7 +1,7 @@
-use mimbar_core::bible::parse_module;
-use mimbar_core::books;
-use mimbar_core::reference::{parse, Passage};
-use mimbar_core::{osis, zefania, Db, Error};
+use gracebeam_core::bible::parse_module;
+use gracebeam_core::books;
+use gracebeam_core::reference::{parse, Passage};
+use gracebeam_core::{osis, zefania, Db, Error};
 
 const KJV: &str = include_str!("../../../samples/bible/kjv-sample.osis.xml");
 
@@ -119,17 +119,17 @@ fn store_lookup_and_search() {
     assert_eq!(list[0].verse_count, 17);
 
     let pres = db.bible_presentation(id, "Ps 23:1-3").unwrap();
-    assert_eq!(pres.title, "Psalms 23:1-3 (KJV)");
+    assert_eq!(pres.title, "Mazmur 23:1-3 (KJV)");
     assert_eq!(pres.slides.len(), 3);
-    assert_eq!(pres.slides[0].label, "Psalms 23:1");
-    assert_eq!(pres.slides[0].footer, "Psalms 23:1 (KJV)");
+    assert_eq!(pres.slides[0].label, "Mazmur 23:1");
+    assert_eq!(pres.slides[0].footer, "Mazmur 23:1 (KJV)");
     assert_eq!(db.bible_presentation(id, "Mzm 23").unwrap().slides.len(), 6);
     assert_eq!(db.bible_presentation(id, "Yoh 3:16").unwrap().slides.len(), 1);
     assert!(matches!(db.bible_presentation(id, "Rev 1:1"), Err(Error::NotFound(_))));
 
     let hits = db.search_bible(id, "shepherd", 10).unwrap();
     assert_eq!(hits.len(), 1);
-    assert_eq!(hits[0].reference, "Psalms 23:1");
+    assert_eq!(hits[0].reference, "Mazmur 23:1");
     assert_eq!(db.search_bible(id, "charity", 10).unwrap().len(), 1);
     assert!(db.search_bible(id, "  ", 10).unwrap().is_empty());
 

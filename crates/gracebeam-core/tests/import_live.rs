@@ -1,8 +1,8 @@
-use mimbar_core::live::{LiveState, Mode};
-use mimbar_core::model::{Presentation, Slide};
-use mimbar_core::openlyrics;
-use mimbar_core::songs::song_slides;
-use mimbar_core::Db;
+use gracebeam_core::live::{LiveState, Mode};
+use gracebeam_core::model::{Presentation, Slide};
+use gracebeam_core::openlyrics;
+use gracebeam_core::songs::song_slides;
+use gracebeam_core::Db;
 
 const AMAZING: &str = include_str!("../../../samples/songs/amazing-grace.xml");
 const BLESSED: &str = include_str!("../../../samples/songs/blessed-assurance.txt");

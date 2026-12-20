@@ -9,6 +9,9 @@ use crate::error::{Error, Result};
 use crate::model::{Presentation, Slide};
 use crate::reference::{self, Passage};
 
+/// Book names on screen are always Indonesian, whatever the module language.
+pub const BOOK_LANG: &str = "id";
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct BibleInfo {
     #[serde(default)]
@@ -163,13 +166,9 @@ impl Db {
         let p = reference::parse(reference_text)?;
         let verses = self.passage_verses(bible_id, &p)?;
         if verses.is_empty() {
-            return Err(Error::NotFound(format!(
-                "{} tidak ada di {}",
-                p.display(&info.language),
-                info.abbrev
-            )));
+            return Err(Error::NotFound(format!("{} di versi {}", p.display(BOOK_LANG), info.abbrev)));
         }
-        let book = p.book().display(&info.language);
+        let book = p.book().display(BOOK_LANG);
         let slides = verses
             .iter()
             .map(|v| {
@@ -177,12 +176,12 @@ impl Db {
                 Slide { label: r.clone(), text: v.text.clone(), footer: format!("{r} ({})", info.abbrev), media: None }
             })
             .collect();
-        Ok(Presentation { title: format!("{} ({})", p.display(&info.language), info.abbrev), slides })
+        Ok(Presentation { title: format!("{} ({})", p.display(BOOK_LANG), info.abbrev), slides })
     }
 
     pub fn search_bible(&self, bible_id: i64, query: &str, limit: usize) -> Result<Vec<VerseHit>> {
         let Some(q) = fts_query(query) else { return Ok(Vec::new()) };
-        let info = self.bible_info(bible_id)?;
+        self.bible_info(bible_id)?;
         let mut stmt = self.conn.prepare(
             "SELECT v.book, v.chapter, v.verse, v.text
              FROM verses_fts f JOIN verses v ON v.id = f.rowid
@@ -194,7 +193,7 @@ impl Db {
             let book: u8 = r.get(0)?;
             let chapter: u16 = r.get(1)?;
             let verse: u16 = r.get(2)?;
-            let name = books::by_number(book).map(|b| b.display(&info.language)).unwrap_or("?");
+            let name = books::by_number(book).map(|b| b.display(BOOK_LANG)).unwrap_or("?");
             Ok(VerseHit { reference: format!("{name} {chapter}:{verse}"), text: r.get(3)? })
         })?;
         Ok(rows.collect::<std::result::Result<_, _>>()?)

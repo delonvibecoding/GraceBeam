@@ -1,6 +1,6 @@
 //! First-run content: public-domain sample songs and a small KJV sample.
 
-use mimbar_core::{bible, openlyrics, Db, Result};
+use gracebeam_core::{bible, openlyrics, Db, Result};
 
 const SEEDED_KEY: &str = "seeded_v1";
 

@@ -1,4 +1,4 @@
-//! Mimbar desktop shell: windows, IPC commands and live-state broadcasting.
+//! GraceBeam desktop shell: windows, IPC commands and live-state broadcasting.
 
 mod commands;
 mod display;
@@ -6,8 +6,8 @@ mod seed;
 
 use std::sync::Mutex;
 
-use mimbar_core::live::LiveState;
-use mimbar_core::Db;
+use gracebeam_core::live::LiveState;
+use gracebeam_core::Db;
 use tauri::{Manager, WindowEvent};
 
 pub struct AppState {
@@ -21,10 +21,11 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            let db = Db::open(dir.join("mimbar.db"))?;
+            let db = Db::open(dir.join("gracebeam.db"))?;
             seed::seed_if_empty(&db)?;
             let theme = db.load_theme()?;
             commands::allow_theme_media(app.handle(), &theme);
+            commands::allow_media_folders(app.handle(), &commands::media_folders(&db));
             app.manage(AppState { db: Mutex::new(db), live: Mutex::new(LiveState::new()) });
             Ok(())
         })
@@ -70,11 +71,14 @@ pub fn run() {
             commands::get_theme,
             commands::set_theme,
             commands::pick_media,
+            commands::list_media,
+            commands::add_media_folder,
+            commands::remove_media_folder,
             display::list_monitors,
             display::show_live,
             display::hide_live,
             display::live_visible,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Mimbar");
+        .expect("GraceBeam gagal dijalankan");
 }

@@ -1,21 +1,21 @@
 [package]
-name = "mimbar"
-description = "Mimbar — aplikasi presentasi ibadah dua layar, ringan dan gratis"
+name = "gracebeam"
+description = "GraceBeam — aplikasi presentasi ibadah dua layar, ringan dan gratis"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
-default-run = "mimbar"
+default-run = "gracebeam"
 
 [lib]
-name = "mimbar_lib"
+name = "gracebeam_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-mimbar-core = { path = "../crates/mimbar-core" }
+gracebeam-core = { path = "../crates/gracebeam-core" }
 tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
 serde.workspace = true

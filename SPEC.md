@@ -1,33 +1,34 @@
-# Mimbar — Spesifikasi Fitur v1
+# GraceBeam: spesifikasi fitur
 
-Mimbar adalah aplikasi presentasi ibadah (lirik lagu, ayat Alkitab, teks, gambar/video latar) untuk dua layar: layar operator dan layar proyektor.
+GraceBeam adalah aplikasi presentasi ibadah (lirik lagu, ayat Alkitab, teks, gambar/video latar) untuk dua layar: layar operator dan layar proyektor.
 
 ## Prinsip clean-room
 
 - Spesifikasi ini ditulis dari **pengetahuan umum tentang kategori software presentasi ibadah** (fitur yang dijelaskan publik di halaman marketing dan manual berbagai produk sejenis), bukan dari membongkar program apa pun.
-- Tidak ada binary, file data, format file berpemilik, aset gambar, logo, nama, atau teks UI dari produk komersial mana pun yang dibuka, didekompilasi, atau disalin.
-- Format impor yang didukung hanya format **terbuka**: OpenLyrics (XML), teks polos, OSIS XML, Zefania XML.
+- Tidak ada program, aset gambar, logo, nama, atau teks UI dari produk komersial mana pun yang dibongkar, didekompilasi, atau disalin.
+- Format impor: OpenLyrics (XML), teks polos, OSIS XML, Zefania XML, dan **database lagu EasyWorship 6/7** (`Songs.db` + `SongWords.db`). Database EasyWorship hanya dibaca (mode read-only) supaya pengguna bisa memindahkan data lagu miliknya sendiri. Formatnya SQLite biasa; nama tabel dan kolom dicari saat program berjalan, tidak ada kode EasyWorship yang dibongkar.
 - Data contoh yang dibundel hanya konten **domain publik** (himne abad 18–19 dan beberapa pasal KJV).
 
-## Fitur inti (v1)
+## Fitur inti
 
 | Area | Perilaku |
 |---|---|
-| Dua jendela | Jendela **Operator** + jendela **Live** tanpa bingkai. Live bisa ditaruh full-screen di monitor yang dipilih. Kalau cuma ada satu monitor, Live dibuka sebagai jendela biasa supaya layar operator nggak ketutup. |
+| Dua jendela | Jendela **operator** dan **layar proyektor** tanpa bingkai. Layar proyektor dibuka penuh di monitor yang dipilih. Kalau cuma ada satu monitor, dibuka sebagai jendela biasa supaya layar operator tidak tertutup. |
 | Sinkronisasi state | State live (item aktif, slide aktif, mode tampilan, tema) dipegang backend Rust. Setiap perubahan dikirim ke semua jendela lewat event Tauri. Jendela Live yang baru dibuka mengambil state terakhir lewat command. |
-| Database lagu | SQLite. Lagu punya judul, penulis, hak cipta, nomor CCLI, urutan bait, dan daftar bagian (Verse, Chorus, Pre-Chorus, Bridge, Intro, Ending, Tag, Other). |
+| Database lagu | SQLite. Lagu punya judul, penulis, hak cipta, nomor CCLI, urutan nyanyi, dan daftar bagian (Bait, Reff, Pra-reff, Bridge, Intro, Penutup, Tag, Lainnya). |
 | Pencarian lagu | SQLite FTS5 atas judul, penulis, dan lirik. Prefix match per kata ("kasi set" ketemu "Kasih Setia"), diakritik diabaikan, judul diberi bobot lebih. |
-| Editor lagu | Format teks dengan header `[Verse 1]`, `[Chorus]`, `[Reff]`, dst. Header yang diulang dengan teks sama dianggap pengulangan dan masuk ke urutan bait. Lirik tanpa header dipecah per bait otomatis. |
+| Editor lagu | Format teks dengan header `[Bait 1]`, `[Reff]`, `[Pra-reff]`, dst. (nama Inggris seperti `[Verse 1]` dan `[Chorus]` juga dikenali). Header yang diulang dianggap pengulangan dan masuk ke urutan nyanyi. Lirik tanpa header dipecah per bait otomatis. |
 | Pembagian slide | Tiap bagian lagu jadi slide; baris kosong di dalam bagian memaksa slide baru; bagian yang lebih panjang dari batas baris dipecah seimbang (5 baris, batas 4 → 3 + 2). |
-| Impor lagu | OpenLyrics `.xml` (judul, penulis, hak cipta, CCLI, verseOrder, bait, `<br/>`, chord/komentar dibuang) dan `.txt` format editor. |
+| Impor lagu | EasyWorship 6/7 (`Songs.db` + `SongWords.db`, lirik RTF diubah ke teks), OpenLyrics `.xml`, dan `.txt`. Ribuan lagu disimpan dalam satu transaksi, lagu yang sama persis dilewati. |
 | Alkitab | Impor modul OSIS XML (bentuk container dan milestone `sID`/`eID`, catatan kaki dan judul perikop dibuang) dan Zefania XML. Banyak versi bisa disimpan. |
 | Referensi ayat | Nama kitab Indonesia (LAI) dan Inggris, singkatan, dan prefix: `Yoh 3:16`, `Yoh 3:16-18`, `Yoh 3:16-4:2`, `Mzm 23`, `1 Kor 13:4-7`, `Kej 1-2`, `John 3.16`. |
 | Cari ayat | FTS5 atas teks ayat per versi. |
 | Jadwal ibadah | Antrian item (lagu, ayat, teks bebas, media). Urutan bisa digeser, item bisa dihapus, jadwal bisa disimpan dan dibuka lagi. |
-| Preview & Live | Item yang dipilih tampil di panel Preview (grid slide + monitor kecil). **Go Live** mengirim item ke Live di slide yang dipilih. Panel Live menampilkan slide aktif dan bisa diklik untuk pindah. |
-| Mode tampilan | **Black** (layar hitam), **Clear** (teks hilang, latar tetap), **Logo** (gambar logo). Toggle; tombol yang sama mematikan mode. |
+| Persiapan dan Sedang tayang | Acara yang dipilih tampil di panel Persiapan. **Tayangkan ke layar** mengirimnya ke layar proyektor di slide yang dipilih. Panel Sedang tayang menampilkan slide aktif dan bisa diklik untuk pindah. |
+| Mode tampilan | **Layar hitam**, **Sembunyikan teks** (latar tetap), **Logo**. Tombol yang sama mematikan mode. |
 | Tema | Font, ukuran, tebal, warna, bayangan, outline, huruf kapital, rata kiri/tengah/kanan, posisi atas/tengah/bawah, padding, footer, warna latar, gambar latar, video latar (loop, tanpa suara), peredup latar, durasi fade. Teks otomatis mengecil supaya muat. |
 | Transisi | Crossfade teks dan latar, durasi dari tema (0 = langsung). |
+| Gambar dan video | Folder media (termasuk folder media EasyWorship) dipindai sampai 4 tingkat subfolder, maksimal 3.000 file. Bisa dijadikan slide atau latar. |
 | Shortcut | `Space`/`→`/`PageDown` next, `←`/`PageUp`/`Backspace` prev, `Enter` go live, `B` black, `C` clear, `L` logo, `Esc` normal, `Ctrl+F` cari, `Ctrl+S` simpan jadwal, `F5` buka Live, `1`–`9` lompat slide. Nggak aktif saat mengetik di input. |
 
 ## Di luar cakupan v1 (jujur)
@@ -37,6 +38,6 @@ Mimbar adalah aplikasi presentasi ibadah (lirik lagu, ayat Alkitab, teks, gambar
 
 ## Kualitas
 
-- Logika inti (database, pencarian, parser, importer, pembagian slide, state live, tema) ada di crate `mimbar-core` yang bisa dites tanpa GUI: `cargo test -p mimbar-core`.
+- Logika inti (database, pencarian, parser, importer, pembagian slide, state live, tema) ada di crate `gracebeam-core` yang bisa dites tanpa GUI: `cargo test -p gracebeam-core`.
 - Modul frontend yang murni (shortcut, auto-fit teks, format) dites dengan `node --test`.
 - `cargo clippy -- -D warnings` harus bersih.

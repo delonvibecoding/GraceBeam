@@ -156,7 +156,7 @@ fn esc(s: &str) -> String {
 pub fn export(song: &Song) -> String {
     let mut x = String::new();
     x.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    x.push_str("<song xmlns=\"http://openlyrics.info/namespace/2009/song\" version=\"0.9\" createdIn=\"Mimbar\">\n");
+    x.push_str("<song xmlns=\"http://openlyrics.info/namespace/2009/song\" version=\"0.9\" createdIn=\"GraceBeam\">\n");
     x.push_str("  <properties>\n");
     x.push_str(&format!("    <titles><title>{}</title></titles>\n", esc(&song.title)));
     if !song.author.is_empty() {

@@ -1,6 +1,6 @@
 //! Monitor discovery and placement of the output window.
 
-use mimbar_core::Error;
+use gracebeam_core::Error;
 use serde::Serialize;
 use tauri::{AppHandle, LogicalSize, Manager, Monitor, WebviewWindow};
 
@@ -24,7 +24,7 @@ fn err(e: impl std::fmt::Display) -> Error {
 }
 
 fn live_window(app: &AppHandle) -> Result<WebviewWindow, Error> {
-    app.get_webview_window(LIVE_LABEL).ok_or_else(|| Error::invalid("Jendela live tidak ditemukan"))
+    app.get_webview_window(LIVE_LABEL).ok_or_else(|| Error::invalid("Jendela layar proyektor tidak ditemukan"))
 }
 
 fn same(a: &Monitor, b: &Monitor) -> bool {

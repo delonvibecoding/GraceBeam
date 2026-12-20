@@ -1083,6 +1083,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "gracebeam"
+version = "0.2.0"
+dependencies = [
+ "gracebeam-core",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+]
+
+[[package]]
+name = "gracebeam-core"
+version = "0.2.0"
+dependencies = [
+ "quick-xml 0.37.5",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "gtk"
 version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1669,29 +1692,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
 dependencies = [
  "autocfg",
-]
-
-[[package]]
-name = "mimbar"
-version = "0.1.0"
-dependencies = [
- "mimbar-core",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
-]
-
-[[package]]
-name = "mimbar-core"
-version = "0.1.0"
-dependencies = [
- "quick-xml 0.37.5",
- "rusqlite",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]

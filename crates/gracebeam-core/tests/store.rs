@@ -1,8 +1,8 @@
-use mimbar_core::db::fts_query;
-use mimbar_core::model::{Section, Song};
-use mimbar_core::schedule::{Schedule, ScheduleItem};
-use mimbar_core::theme::{HAlign, Theme};
-use mimbar_core::{Db, Error};
+use gracebeam_core::db::fts_query;
+use gracebeam_core::model::{Section, Song};
+use gracebeam_core::schedule::{Schedule, ScheduleItem};
+use gracebeam_core::theme::{HAlign, Theme};
+use gracebeam_core::{Db, Error};
 
 fn song(title: &str, author: &str, lyrics: &str) -> Song {
     Song {
@@ -15,7 +15,7 @@ fn song(title: &str, author: &str, lyrics: &str) -> Song {
 
 #[test]
 fn migrations_are_idempotent() {
-    let dir = std::env::temp_dir().join(format!("mimbar-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gracebeam-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("m.db");
     let _ = std::fs::remove_file(&path);
@@ -139,7 +139,7 @@ fn schedules() {
     assert_eq!(p.slides.len(), 1);
     assert_eq!(db.presentation_for(&s.items[1], 4).unwrap().slides.len(), 2);
     let m = db.presentation_for(&s.items[2], 4).unwrap();
-    assert_eq!(m.slides[0].media.as_ref().unwrap().kind, mimbar_core::model::MediaKind::Video);
+    assert_eq!(m.slides[0].media.as_ref().unwrap().kind, gracebeam_core::model::MediaKind::Video);
     assert!(db.presentation_for(&ScheduleItem::Media { title: "x".into(), path: "a.exe".into() }, 4).is_err());
 
     // JSON shape used by the frontend

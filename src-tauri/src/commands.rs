@@ -1,14 +1,15 @@
-//! IPC commands. Every command returns `Result<_, mimbar_core::Error>`, which serializes to a
+//! IPC commands. Every command returns `Result<_, gracebeam_core::Error>`, which serializes to a
 //! plain message string for the frontend.
 
 use std::path::{Path, PathBuf};
 
-use mimbar_core::bible::{self, BibleInfo, VerseHit};
-use mimbar_core::live::{LiveFrame, LiveState, Mode};
-use mimbar_core::model::{Media, Presentation, Song, SongSummary};
-use mimbar_core::schedule::{Schedule, ScheduleItem, ScheduleSummary};
-use mimbar_core::theme::Theme;
-use mimbar_core::{openlyrics, songs, Db, Error};
+use gracebeam_core::bible::{self, BibleInfo, VerseHit};
+use gracebeam_core::live::{LiveFrame, LiveState, Mode};
+use gracebeam_core::model::{Media, Presentation, Song, SongSummary};
+use gracebeam_core::schedule::{Schedule, ScheduleItem, ScheduleSummary};
+use gracebeam_core::theme::Theme;
+use gracebeam_core::media::{self, MediaFile};
+use gracebeam_core::{easyworship, openlyrics, songs, Db, Error};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -127,13 +128,18 @@ pub struct ImportReport {
     errors: Vec<String>,
 }
 
+/// Import songs: OpenLyrics `.xml`, plain `.txt`, or an EasyWorship 6/7 `Songs.db`
+/// (its `SongWords.db` must be in the same folder). Everything is saved in one transaction.
 #[tauri::command]
 pub async fn import_songs(app: AppHandle, state: State<'_, AppState>) -> CmdResult<ImportReport> {
     let Some(files) = app
         .dialog()
         .file()
-        .set_title("Impor lagu (OpenLyrics .xml atau .txt)")
-        .add_filter("Lagu", &["xml", "txt"])
+        .set_title("Pilih file lagu")
+        .add_filter("Semua file lagu", &["xml", "txt", "db"])
+        .add_filter("OpenLyrics", &["xml"])
+        .add_filter("Teks", &["txt"])
+        .add_filter("EasyWorship (Songs.db)", &["db"])
         .blocking_pick_files()
     else {
         return Ok(ImportReport { imported: 0, errors: Vec::new() });
@@ -149,27 +155,32 @@ pub async fn import_songs(app: AppHandle, state: State<'_, AppState>) -> CmdResu
             }
         };
         let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        let result = read_text(&path).and_then(|text| {
-            let is_xml = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("xml"));
-            if is_xml {
-                openlyrics::parse(&text)
-            } else {
-                openlyrics::parse_plain_text(&file_stem(&path), &text)
+        let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+        match ext.as_str() {
+            "db" => match easyworship::read_songs(&path) {
+                Ok(r) => {
+                    parsed.extend(r.songs);
+                    errors.extend(r.skipped);
+                }
+                Err(e) => errors.push(format!("{name}: {e}")),
+            },
+            _ => {
+                let result = read_text(&path).and_then(|text| {
+                    if ext == "xml" {
+                        openlyrics::parse(&text)
+                    } else {
+                        openlyrics::parse_plain_text(&file_stem(&path), &text)
+                    }
+                });
+                match result {
+                    Ok(song) => parsed.push(song),
+                    Err(e) => errors.push(format!("{name}: {e}")),
+                }
             }
-        });
-        match result {
-            Ok(song) => parsed.push((name, song)),
-            Err(e) => errors.push(format!("{name}: {e}")),
         }
     }
-    let db = db(&state)?;
-    let mut imported = 0;
-    for (name, song) in parsed {
-        match db.save_song(&song) {
-            Ok(_) => imported += 1,
-            Err(e) => errors.push(format!("{name}: {e}")),
-        }
-    }
+    let (imported, save_errors) = db(&state)?.save_songs(&parsed)?;
+    errors.extend(save_errors);
     Ok(ImportReport { imported, errors })
 }
 
@@ -184,7 +195,7 @@ pub async fn export_song(app: AppHandle, state: State<'_, AppState>, id: i64) ->
     let Some(target) = app
         .dialog()
         .file()
-        .set_title("Ekspor lagu ke OpenLyrics")
+        .set_title("Simpan lagu sebagai file OpenLyrics")
         .set_file_name(format!("{}.xml", safe.trim()))
         .add_filter("OpenLyrics", &["xml"])
         .blocking_save_file()
@@ -208,7 +219,7 @@ pub async fn import_bible(app: AppHandle, state: State<'_, AppState>) -> CmdResu
     let Some(file) = app
         .dialog()
         .file()
-        .set_title("Impor modul Alkitab (OSIS atau Zefania XML)")
+        .set_title("Pilih file Alkitab (OSIS atau Zefania XML)")
         .add_filter("Alkitab XML", &["xml", "osis"])
         .blocking_pick_file()
     else {
@@ -344,7 +355,7 @@ pub fn set_theme(app: AppHandle, state: State<'_, AppState>, theme: Theme) -> Cm
 pub async fn pick_media(app: AppHandle, kind: String) -> CmdResult<Option<String>> {
     const IMAGES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif"];
     const VIDEOS: &[&str] = &["mp4", "webm", "mov", "m4v", "ogv", "mkv"];
-    let mut dlg = app.dialog().file().set_title("Pilih media");
+    let mut dlg = app.dialog().file().set_title("Pilih gambar atau video");
     if kind != "video" {
         dlg = dlg.add_filter("Gambar", IMAGES);
     }
@@ -358,4 +369,68 @@ pub async fn pick_media(app: AppHandle, kind: String) -> CmdResult<Option<String
     }
     allow_media(&app, &path);
     Ok(Some(path))
+}
+
+// ------------------------------------------------------------------- media library
+
+const MEDIA_FOLDERS_KEY: &str = "media_folders";
+const MEDIA_LIMIT: usize = 3000;
+
+pub fn media_folders(db: &Db) -> Vec<String> {
+    db.get_setting(MEDIA_FOLDERS_KEY)
+        .ok()
+        .flatten()
+        .and_then(|j| serde_json::from_str(&j).ok())
+        .unwrap_or_default()
+}
+
+pub fn allow_media_folders(app: &AppHandle, folders: &[String]) {
+    for f in folders {
+        let _ = app.asset_protocol_scope().allow_directory(f, true);
+    }
+}
+
+#[derive(Serialize)]
+pub struct MediaLibrary {
+    folders: Vec<String>,
+    files: Vec<MediaFile>,
+    truncated: bool,
+}
+
+fn library(app: &AppHandle, folders: Vec<String>) -> MediaLibrary {
+    allow_media_folders(app, &folders);
+    let files = media::scan(&folders, MEDIA_LIMIT);
+    MediaLibrary { truncated: files.len() >= MEDIA_LIMIT, folders, files }
+}
+
+#[tauri::command]
+pub async fn list_media(app: AppHandle, state: State<'_, AppState>) -> CmdResult<MediaLibrary> {
+    let folders = media_folders(&*db(&state)?);
+    Ok(library(&app, folders))
+}
+
+#[tauri::command]
+pub async fn add_media_folder(app: AppHandle, state: State<'_, AppState>) -> CmdResult<MediaLibrary> {
+    let picked = app.dialog().file().set_title("Pilih folder gambar dan video").blocking_pick_folder();
+    let db = db(&state)?;
+    let mut folders = media_folders(&db);
+    if let Some(p) = picked {
+        let p = p.into_path().map_err(tauri_err)?.to_string_lossy().into_owned();
+        if !folders.contains(&p) {
+            folders.push(p);
+            db.set_setting(MEDIA_FOLDERS_KEY, &serde_json::to_string(&folders)?)?;
+        }
+    }
+    drop(db);
+    Ok(library(&app, folders))
+}
+
+#[tauri::command]
+pub async fn remove_media_folder(app: AppHandle, state: State<'_, AppState>, folder: String) -> CmdResult<MediaLibrary> {
+    let db = db(&state)?;
+    let mut folders = media_folders(&db);
+    folders.retain(|f| f != &folder);
+    db.set_setting(MEDIA_FOLDERS_KEY, &serde_json::to_string(&folders)?)?;
+    drop(db);
+    Ok(library(&app, folders))
 }

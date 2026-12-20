@@ -1,5 +1,5 @@
-use mimbar_core::model::{Section, Song};
-use mimbar_core::songs::*;
+use gracebeam_core::model::{Section, Song};
+use gracebeam_core::songs::*;
 
 fn sec(name: &str, text: &str) -> Section {
     Section { name: name.into(), label: label_for(name), text: text.into() }
@@ -7,10 +7,13 @@ fn sec(name: &str, text: &str) -> Section {
 
 #[test]
 fn labels_and_codes() {
-    assert_eq!(label_for("v1"), "Verse 1");
-    assert_eq!(label_for("c"), "Chorus");
-    assert_eq!(label_for("c2"), "Chorus 2");
-    assert_eq!(label_for("p"), "Pre-Chorus");
+    assert_eq!(label_for("v1"), "Bait 1");
+    assert_eq!(label_for("c"), "Reff");
+    assert_eq!(label_for("c2"), "Reff 2");
+    assert_eq!(label_for("p"), "Pra-reff");
+    assert_eq!(label_for("e"), "Penutup");
+    assert_eq!(code_for_label("Pra-Reff"), "p");
+    assert_eq!(code_for_label("Lainnya"), "o");
     assert_eq!(label_for("b"), "Bridge");
     assert_eq!(code_for_label("Verse 2"), "v2");
     assert_eq!(code_for_label("Reff"), "c");
@@ -46,7 +49,7 @@ fn parse_conflicting_repeat_gets_unique_code() {
     let p = parse_song_text("[Chorus]\nfirst\n\n[Chorus]\nsecond\n");
     assert_eq!(p.sections.len(), 2);
     assert_eq!(p.sections[1].name, "c_2");
-    assert_eq!(p.sections[1].label, "Chorus (2)");
+    assert_eq!(p.sections[1].label, "Reff (2)");
 }
 
 #[test]
@@ -98,27 +101,27 @@ fn slides_follow_verse_order_and_split() {
     assert_eq!(
         labels,
         [
-            "Verse 1 (1/2)",
-            "Verse 1 (2/2)",
-            "Chorus (1/2)",
-            "Chorus (2/2)",
-            "Verse 2",
-            "Chorus (1/2)",
-            "Chorus (2/2)"
+            "Bait 1 (1/2)",
+            "Bait 1 (2/2)",
+            "Reff (1/2)",
+            "Reff (2/2)",
+            "Bait 2",
+            "Reff (1/2)",
+            "Reff (2/2)"
         ]
     );
     assert_eq!(s[0].text, "a\nb\nc");
     assert_eq!(s[1].text, "d\ne");
-    assert_eq!(s[0].footer, "Song · Someone");
+    assert_eq!(s[0].footer, "Song (Someone)");
 }
 
 #[test]
 fn footer_copyright_formats() {
     let mut song = Song { title: "T".into(), copyright: "2020 Penerbit".into(), ccli: "77".into(), sections: vec![sec("v1", "a")], ..Song::default() };
-    assert_eq!(song_slides(&song, 4)[0].footer, "T · © 2020 Penerbit · CCLI #77");
+    assert_eq!(song_slides(&song, 4)[0].footer, "T. © 2020 Penerbit. CCLI 77");
     song.copyright = "Public domain (1873)".into();
     song.ccli.clear();
-    assert_eq!(song_slides(&song, 4)[0].footer, "T · Public domain (1873)");
+    assert_eq!(song_slides(&song, 4)[0].footer, "T. Public domain (1873)");
 }
 
 #[test]
